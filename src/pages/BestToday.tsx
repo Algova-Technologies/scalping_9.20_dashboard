@@ -4,7 +4,6 @@ import { api } from '../api';
 import { fromApi, type ApiTrade } from '../metrics';
 import { inr } from '../Performance';
 import { fmt, tone } from '../projects';
-import { LiveReload } from '../shared';
 
 type Best = { trade: ApiTrade; pct: number; project: string; project_name: string; database: string; variant_name: string | null; charge_parts?: Record<string, number> | null };
 
@@ -34,9 +33,6 @@ export function Component() {
 
   return (
     <div className="mx-auto w-full max-w-sm">
-      <div className="mb-3 flex justify-end">
-        <LiveReload isFetching={q.isFetching} dataUpdatedAt={q.dataUpdatedAt} onReload={() => q.refetch()} />
-      </div>
       <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
         <div className="bg-emerald-50 px-5 py-5 text-center">
           <div className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
