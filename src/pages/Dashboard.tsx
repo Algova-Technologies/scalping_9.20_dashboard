@@ -24,7 +24,10 @@ const DRYRUN_COLORS = [
 type DbColor = (typeof LIVE_COLORS)[number];
 
 function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sort }) {
-  const vs = sort ? [...p.variants].sort((a, b) => (a.today_pct - b.today_pct) * (sort === 'asc' ? 1 : -1)) : p.variants;
+  // Today's trades only (user decision): a variant with none today shows a dash, never an older session's result.
+  const isToday = sessionLabel(p.session_date) === 'Today';
+  const pct = (v: Project['variants'][number]) => (isToday && v.today_trades ? v.today_pct : null);
+  const vs = sort ? [...p.variants].sort((a, b) => ((pct(a) ?? 0) - (pct(b) ?? 0)) * (sort === 'asc' ? 1 : -1)) : p.variants;
   return (
     <Link
       to={`${projectUrl(p.id)}`}
@@ -51,7 +54,7 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
         </span>
           Open positions
         </div>
-        <span className="shrink-0 text-xs font-medium tracking-wide text-zinc-400 uppercase">{sessionLabel(p.session_date)}</span>
+        <span className="shrink-0 text-xs font-medium tracking-wide text-zinc-400 uppercase">Today</span>
       </div>
 
       <p className="mt-4 flex items-center gap-1.5 text-xs font-medium text-zinc-700" title="Admin">
@@ -71,7 +74,7 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
             <dt className={`truncate ${v.is_active ? 'text-zinc-600' : 'text-zinc-400 line-through'}`} title={v.is_active ? undefined : 'Disabled'}>
               {v.name}
             </dt>
-            <dd className={`font-medium tabular-nums ${tone(v.today_pct)}`}>{fmt(v.today_pct)}</dd>
+            <dd className={`font-medium tabular-nums ${pct(v) === null ? 'text-zinc-400' : tone(v.today_pct)}`}>{pct(v) === null ? '—' : fmt(v.today_pct)}</dd>
           </div>
         ))}
         {/* Column dividers: 3 columns on a narrow card, 4 once it is @lg wide. */}
