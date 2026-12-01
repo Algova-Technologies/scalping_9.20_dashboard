@@ -5,7 +5,7 @@ import { fromApi, type ApiTrade } from '../metrics';
 import { inr } from '../Performance';
 import { fmt, tone } from '../projects';
 
-type Best = { trade: ApiTrade; pct: number; project: string; project_name: string; database: string; variant_name: string | null; charge_parts?: Record<string, number> | null };
+type Best = { trade: ApiTrade; pct: number; project: string; project_name: string; database: string; variant_name: string | null };
 
 const clock = (s: string | null) => (s ? new Date(`${s.slice(0, 10)}T${s.slice(11, 19)}`).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).toUpperCase() : '—');
 const dur = (sec: number) => (sec < 60 ? `${Math.round(sec)} sec` : `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} sec`);
@@ -27,6 +27,8 @@ export function Component() {
         ['Exit price', inr(b.trade.exit_price)],
         ['Invested', inr(b.trade.invested)],
         ['Charges', inr(b.trade.charges)],
+        ['Net PnL', inr(b.trade.pnl)],
+        ['Return', fmt(b.pct)],
       ]
     : [];
   const day = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -41,10 +43,16 @@ export function Component() {
           <div className="mt-0.5 text-xs text-zinc-500">{day}</div>
           {b && (
             <>
-              <div className="mt-3 text-xs text-zinc-500">Return</div>
-              <div className={`text-4xl font-bold tabular-nums ${tone(b.pct)}`}>{fmt(b.pct)}</div>
-              <div className="mt-2 text-xs text-zinc-500">Net PnL</div>
-              <div className={`text-lg font-semibold tabular-nums ${tone(b.trade.pnl)}`}>{inr(b.trade.pnl)}</div>
+              <div className="mt-3 grid grid-cols-2 divide-x divide-emerald-200">
+                <div>
+                  <div className="text-xs text-zinc-500">Return</div>
+                  <div className={`text-3xl font-bold tabular-nums ${tone(b.pct)}`}>{fmt(b.pct)}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-zinc-500">Net PnL</div>
+                  <div className={`text-3xl font-bold tabular-nums ${tone(b.trade.pnl)}`}>{inr(b.trade.pnl)}</div>
+                </div>
+              </div>
             </>
           )}
         </div>
@@ -59,15 +67,8 @@ export function Component() {
             <tbody>
               {rows.map(([k, v]) => (
                 <tr key={k} className="border-t border-zinc-100">
-                  <th scope="row" className="px-5 py-2.5 text-left font-normal text-zinc-500">{k}</th>
-                  <td className="px-5 py-2.5 text-right font-semibold tabular-nums">
-                    {v}
-                    {k === 'Charges' && b.charge_parts && (
-                      <div className="mt-0.5 text-xs font-normal text-zinc-500">
-                        ({Object.entries(b.charge_parts).filter(([, n]) => n).map(([l, n]) => `${l} ${inr(n)}`).join(', ')})
-                      </div>
-                    )}
-                  </td>
+                  <th scope="row" className="px-5 py-2.5 text-left font-normal whitespace-nowrap text-zinc-500">{k}</th>
+                  <td className={`px-5 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums ${k === 'Net PnL' ? tone(b.trade.pnl) : k === 'Return' ? tone(b.pct) : ''}`}>{v}</td>
                 </tr>
               ))}
             </tbody>
