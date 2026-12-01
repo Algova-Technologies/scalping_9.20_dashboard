@@ -40,7 +40,7 @@ export function Component() {
       <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
         <div className="bg-emerald-50 px-5 py-5 text-center">
           <div className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
-            <Trophy className="size-4" /> Today's Best Trade
+            <Trophy className="size-4" /> Today's Trade
           </div>
           <div className="mt-0.5 text-xs text-zinc-500">{day}</div>
           {b && (
