@@ -148,7 +148,13 @@ export function Component() {
 
       {isPending && <p className="mt-6 text-sm text-zinc-400">Loading…</p>}
       {error && <p className="mt-6 text-sm text-red-600">{error.message}</p>}
-      {data?.length === 0 && <p className="mt-6 text-sm text-zinc-500">No trading projects found.</p>}
+      {databases.isSuccess && all.length === 0 ? (
+        <p className="mt-6 text-sm text-zinc-500">
+          Database <span className="font-mono">{app.db}</span> is not set up on the server yet (or its server is unreachable).
+        </p>
+      ) : (
+        data?.length === 0 && <p className="mt-6 text-sm text-zinc-500">No trading projects found.</p>
+      )}
       <div className="mt-6 grid gap-4 min-[1024px]:grid-cols-2 min-[1360px]:grid-cols-3">
         {data?.map((p) => (
           <ProjectCard key={p.id} p={p} color={colorOf(p.database)} sort={sort} />
