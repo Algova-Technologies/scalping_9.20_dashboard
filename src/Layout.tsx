@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Activity, Building2 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { api } from './api';
-import { appOf, apps } from './apps';
+import { appGroups, appOf } from './apps';
 import Clock from './Clock';
 import ProjectHeader from './ProjectHeader';
 import ThemeToggle from './ThemeToggle';
@@ -48,8 +48,11 @@ export default function Layout() {
         </nav>
         {/* Project switcher: each app owns the routes under its root (apps.ts). */}
         {/* Six apps: they wrap onto more lines rather than run off a narrow screen. */}
-        <div role="radiogroup" aria-label="Project" className="flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 sm:gap-1 sm:p-1">
-          {apps.map((a) => (
+        {/* Grouped in pairs (appGroups): multi variant | no delta paper/live | with delta paper/live. */}
+        <div role="radiogroup" aria-label="Project" className="flex max-w-full flex-wrap items-center gap-x-6 gap-y-2">
+          {appGroups.map((group) => (
+          <div key={group[0].id} className="flex flex-wrap items-center gap-0.5 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 sm:gap-1 sm:p-1">
+          {group.map((a) => (
             <button
               key={a.id}
               role="radio"
@@ -61,6 +64,8 @@ export default function Layout() {
             >
               {a.label}
             </button>
+          ))}
+          </div>
           ))}
         </div>
         </div>

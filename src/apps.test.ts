@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appOf, apps, projectUrl, scalpingFor } from './apps';
+import { appGroups, appOf, apps, projectUrl, scalpingFor } from './apps';
 
 assert.equal(appOf('/').id, 'no-delta-multi-variant'); // '/' redirects to it
 assert.equal(appOf('/scalping-9-20-no-delta-multi-variant').id, 'no-delta-multi-variant');
@@ -29,3 +29,4 @@ assert.deepEqual(apps.map((a) => a.label), ['No Delta Multi Variant', 'With Delt
 assert.deepEqual(apps.filter((a) => a.broker).map((a) => a.id), ['no-delta-paper', 'no-delta-live']); // the broker portal stays where it was
 
 console.log('apps ok');
+assert.deepEqual(appGroups.flat(), apps); // the header groups show every app, in order

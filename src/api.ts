@@ -21,6 +21,18 @@ export const isClientError = (e: unknown) => e instanceof ApiError && e.status >
 export const isNotFound = (e: unknown) => e instanceof ApiError && e.status === 404;
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await request(path, init)).json();
+}
+
+/** Saves a file the backend sends (e.g. a CSV export) under `filename`. */
+export async function download(path: string, filename: string) {
+  const url = URL.createObjectURL(await (await request(path)).blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(BASE + path, {
     credentials: 'include',
     ...init,
@@ -34,5 +46,5 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       res.status,
     );
   }
-  return res.json();
+  return res;
 }

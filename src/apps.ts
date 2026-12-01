@@ -31,6 +31,8 @@ export const withDeltaLive = app('with-delta-live', 'With Delta Live', 'with_del
 // Listed in header order: the multi variant apps, then each paper app next to its live one.
 export const apps: App[] = [noDeltaMulti, withDeltaMulti, noDeltaPaper, noDeltaLive, withDeltaPaper, withDeltaLive];
 export const scalpingApps = apps;
+/** Header switcher groups: multi variant apps, then each engine's paper + live pair. */
+export const appGroups: App[][] = [[noDeltaMulti, withDeltaMulti], [noDeltaPaper, noDeltaLive], [withDeltaPaper, withDeltaLive]];
 
 /** The app a pathname belongs to: the one whose root it is under, else the first (the default: '/' redirects to it). */
 export const appOf = (pathname: string): App =>
