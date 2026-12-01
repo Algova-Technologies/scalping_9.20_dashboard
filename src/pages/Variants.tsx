@@ -34,7 +34,7 @@ export function Component() {
 
   return (
     <>
-      <div role="tablist" className="-mx-6 -mt-6 flex flex-wrap border-b border-zinc-200 bg-white px-6">
+      <div role="tablist" className="-mx-4 -mt-4 flex flex-wrap border-b border-zinc-200 bg-white px-4 sm:-mx-6 sm:-mt-6 sm:px-6">
         {p.variants.map((v) => {
           const on = v.id === active?.id;
           return (

@@ -37,9 +37,9 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Header: logo | clock (centred) | controls. Subheader: Dashboard + the app switcher (grouped in pairs, appGroups). */}
-      <header className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-x-6 border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
-        <div className="flex items-center gap-6">
+      {/* Header: logo | clock (centred) | controls; on phones logo, then clock + controls. Subheader: Dashboard + the app switcher (grouped in pairs, appGroups). */}
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 md:grid md:grid-cols-[1fr_auto_1fr] border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
+        <div className="flex w-full items-center gap-2 sm:gap-6 md:w-auto">
           <div className="flex items-center gap-2 font-semibold">
             <Activity className="size-5" /> Algova
           </div>
@@ -55,8 +55,8 @@ export default function Layout() {
             </NavLink>
           </nav>
         </div>
-        <Clock />
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <Clock className="text-base sm:text-xl" />
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2 md:flex-none">
           {project && <ProjectHeader p={project} />}
           {app.broker && !global && (
             <Link
@@ -101,10 +101,10 @@ export default function Layout() {
         </div>
       </div>
       {/* flex column so a page can claim the leftover height with flex-1 (project home fits one screen) */}
-      <main className="flex flex-1 flex-col bg-zinc-50 p-6">
+      <main className="flex flex-1 flex-col bg-zinc-50 p-4 sm:p-6">
         <Outlet />
       </main>
-      <footer className="flex h-10 bg-white items-center justify-end gap-2 border-t border-zinc-200 px-6 text-xs text-zinc-500">
+      <footer className="flex h-10 bg-white items-center justify-end gap-2 border-t border-zinc-200 px-4 sm:px-6 text-xs text-zinc-500">
         <span className={`size-2 rounded-full ${dot}`} /> {status}
       </footer>
     </div>

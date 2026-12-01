@@ -65,7 +65,7 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
           <span className="truncate">{p.database}</span>
         </span>
       </p>
-      <dl className="relative mt-3 -mx-3 grid grid-cols-3 gap-y-3 text-sm @lg:grid-cols-4">
+      <dl className="relative mt-3 -mx-3 grid grid-cols-2 gap-y-3 text-sm @sm:grid-cols-3 @lg:grid-cols-4">
         {vs.map((v) => (
           <div
             key={v.id}
@@ -77,8 +77,8 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
             <dd className={`font-medium tabular-nums ${pct(v) === null ? 'text-zinc-400' : tone(v.today_pct)}`}>{pct(v) === null ? '—' : fmt(v.today_pct)}</dd>
           </div>
         ))}
-        {/* Column dividers: 3 columns on a narrow card, 4 once it is @lg wide. */}
-        {['left-1/3 @lg:hidden', 'left-2/3 @lg:hidden', 'hidden left-1/4 @lg:block', 'hidden left-1/2 @lg:block', 'hidden left-3/4 @lg:block'].map(
+        {/* Column dividers: 2 columns on a phone-width card, 3 once @sm, 4 once @lg wide. */}
+        {['left-1/2 @sm:hidden', 'hidden left-1/3 @sm:block @lg:hidden', 'hidden left-2/3 @sm:block @lg:hidden', 'hidden left-1/4 @lg:block', 'hidden left-1/2 @lg:block', 'hidden left-3/4 @lg:block'].map(
           (l) => p.variants.length > 1 && <span key={l} aria-hidden className={`absolute inset-y-0 ${l} w-px bg-zinc-200`} />,
         )}
         {p.variants.length === 0 && <p className="col-span-full px-3 text-zinc-400">No variants yet.</p>}

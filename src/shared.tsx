@@ -73,24 +73,24 @@ export const Notice = ({ children }: { children: ReactNode }) => (
 export const card = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm';
 export const btn = {
   primary:
-    'inline-flex h-9 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-400',
+    'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-400',
   secondary:
-    'inline-flex h-9 items-center gap-2 rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-700 hover:border-zinc-500',
+    'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-700 hover:border-zinc-500',
   success:
-    'inline-flex h-9 items-center gap-2 rounded-md bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-400',
+    'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-400',
   danger:
-    'inline-flex h-9 items-center gap-2 rounded-md bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:bg-zinc-400',
+    'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:bg-zinc-400',
 };
 
 // Card title row: small back button far left, title centred, optional actions far right.
 export function CardHeader({ back, title, children }: { back: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3 sm:grid sm:grid-cols-[1fr_auto_1fr]">
       <Link to={back} className="inline-flex h-8 items-center gap-1.5 justify-self-start rounded-md border border-zinc-300 bg-transparent px-3 text-sm font-medium text-zinc-400 hover:border-zinc-400 hover:text-zinc-600">
         <ArrowLeft className="size-4" /> Back
       </Link>
       <h2 className="text-center text-base font-semibold">{title}</h2>
-      <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{children}</div>
     </div>
   );
 }

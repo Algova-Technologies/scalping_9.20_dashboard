@@ -91,7 +91,7 @@ export function Component() {
           {tiles.map((t) => (
             <div key={t.label} className={`min-w-0 rounded-lg px-3 py-2 text-center ${t.cls}`}>
               <div className="text-base font-bold tabular-nums">{t.value}</div>
-              <div className="mt-0.5 truncate text-xs" title={t.label}>
+              <div className="mt-0.5 text-xs sm:truncate" title={t.label}>
                 {t.label}
               </div>
             </div>
