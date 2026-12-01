@@ -9,7 +9,11 @@ import { fmt, tone } from '../projects';
 
 type Best = { trade: ApiTrade; pct: number; project: string; project_name: string; database: string; variant_name: string | null };
 
-const clock = (s: string | null) => (s ? new Date(`${s.slice(0, 10)}T${s.slice(11, 19)}`).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).toUpperCase() : '—');
+// Older Safari (incl. iPad) only has the webkit-prefixed Fullscreen API.
+type WebkitDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
+type WebkitEl = HTMLElement & { webkitRequestFullscreen?: () => void };
+const fsElement = () => document.fullscreenElement ?? (document as WebkitDoc).webkitFullscreenElement ?? null;
+
 const dur = (sec: number) => (sec < 60 ? `${Math.round(sec)} sec` : `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} sec`);
 
 // Today's single best closed trade (highest return %) across every live and paper engine, as one
@@ -20,40 +24,44 @@ export function Component() {
   // Fixed overlay works everywhere (iPhone Safari has no element fullscreen); the Fullscreen API also hides browser chrome where supported.
   const [full, setFull] = useState(false);
   useEffect(() => {
-    const off = () => !document.fullscreenElement && setFull(false);
+    const off = () => !fsElement() && setFull(false);
     document.addEventListener('fullscreenchange', off);
-    return () => document.removeEventListener('fullscreenchange', off);
+    document.addEventListener('webkitfullscreenchange', off);
+    return () => {
+      document.removeEventListener('fullscreenchange', off);
+      document.removeEventListener('webkitfullscreenchange', off);
+    };
   }, []);
   const toggle = () => {
+    const d = document as WebkitDoc;
     if (full) {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (fsElement()) (d.exitFullscreen?.() ?? d.webkitExitFullscreen?.())?.catch?.(() => {});
       setFull(false);
     } else {
-      document.documentElement.requestFullscreen?.().catch(() => {});
+      const el = d.documentElement as WebkitEl;
+      (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.())?.catch?.(() => {});
       setFull(true);
     }
   };
   const t = b && fromApi(b.trade);
   const rows: [string, string][] = b && t
     ? [
+        ['Net PnL', inr(b.trade.pnl)],
+        ['Return', fmt(b.pct)],
         ['Index', b.project_name],
         ['Quantity', String(b.trade.qty)],
-        ['Entry time', clock(b.trade.entry_at)],
-        ['Exit time', clock(b.trade.exit_at)],
-        ['Duration', dur(t.durSec)],
+        ['Trade duration', dur(t.durSec)],
         ['Entry price', inr(b.trade.entry_price)],
         ['Exit price', inr(b.trade.exit_price)],
         ['Invested', inr(b.trade.invested)],
         ['Charges', inr(b.trade.charges)],
-        ['Net PnL', inr(b.trade.pnl)],
-        ['Return', fmt(b.pct)],
       ]
     : [];
   const day = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <div className={full ? 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-zinc-50 p-4' : ''}>
-      <section className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+    <div className={full ? 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:bg-zinc-50 sm:p-4' : ''}>
+      <section className={`mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm ${full ? 'max-sm:min-h-full max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:shadow-none' : ''}`}>
         <div className="bg-emerald-50 px-5 pt-3 pb-5 text-center">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2 text-lg font-semibold text-zinc-900">

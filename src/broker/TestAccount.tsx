@@ -21,8 +21,8 @@ export default function TestAccount() {
   const close = () => (setOpen(false), test.reset());
   return (
     <>
-      <button className={btn.secondary} onClick={() => setOpen(true)}>
-        <FlaskConical className="size-4" /> Test account <ArrowRight className="size-4" />
+      <button className={btn.header} onClick={() => setOpen(true)}>
+        <FlaskConical className="size-4" /> Test account <ArrowRight className="hidden size-4 sm:block" />
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={close}>

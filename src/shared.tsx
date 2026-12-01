@@ -76,6 +76,9 @@ export const btn = {
     'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-400',
   secondary:
     'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-700 hover:border-zinc-500',
+  // secondary, one size smaller on phones so the header controls fit one row
+  header:
+    'inline-flex h-8 items-center gap-1.5 rounded-md whitespace-nowrap border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-500 sm:h-9 sm:gap-2 sm:px-4 sm:text-sm',
   success:
     'inline-flex h-9 items-center gap-2 rounded-md whitespace-nowrap bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-400',
   danger:

@@ -37,9 +37,9 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Header: logo | clock (centred) | controls; on phones logo, then clock + controls. Subheader: Dashboard + the app switcher (grouped in pairs, appGroups). */}
-      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 md:grid md:grid-cols-[1fr_auto_1fr] border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
-        <div className="flex w-full items-center gap-2 sm:gap-6 md:w-auto">
+      {/* Header: logo | clock (centred) | controls; on phones logo + clock, then the controls in one row. Subheader: Dashboard + the app switcher (grouped in pairs, appGroups). */}
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 md:grid md:grid-cols-[1fr_auto_1fr] border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
+        <div className="flex items-center gap-2 sm:gap-6">
           <div className="flex items-center gap-2 font-semibold">
             <Activity className="size-5" /> Algova
           </div>
@@ -48,7 +48,7 @@ export default function Layout() {
               to={app.root}
               end
               className={({ isActive }) =>
-                `rounded-md px-3 py-1.5 ${isActive ? 'bg-zinc-100 font-medium' : 'text-zinc-500 hover:text-zinc-900'}`
+                `rounded-md px-2 py-1.5 sm:px-3 ${isActive ? 'bg-zinc-100 font-medium' : 'text-zinc-500 hover:text-zinc-900'}`
               }
             >
               Dashboard
@@ -56,7 +56,7 @@ export default function Layout() {
           </nav>
         </div>
         <Clock className="text-base sm:text-xl" />
-        <div className="flex flex-1 flex-wrap items-center justify-end gap-2 md:flex-none">
+        <div className="flex w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2 md:w-auto">
           {project && <ProjectHeader p={project} />}
           {app.broker && !global && (
             <Link
@@ -69,7 +69,7 @@ export default function Layout() {
             </Link>
           )}
           {!project && (
-            <Link to="/best-today" className={btn.secondary}>
+            <Link to="/best-today" className={btn.header}>
               <Trophy className="size-4" /> Today's best
             </Link>
           )}

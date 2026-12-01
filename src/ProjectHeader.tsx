@@ -16,7 +16,7 @@ export default function ProjectHeader({ p }: { p: Project }) {
   const { user, users } = useUserFilter(p.id);
   return (
     <>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2 xl:flex-nowrap">
+      <div className="contents">
         <Link to={`${projectUrl(p.id)}/positions`} className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-300 px-3 text-sm font-medium whitespace-nowrap text-zinc-700 hover:border-zinc-500">
           Open positions
           <span
