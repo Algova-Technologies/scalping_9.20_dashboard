@@ -181,18 +181,18 @@ function SettingsForm({ p, resp, editing }: { p: Project; resp: Resp; editing: b
           })}
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="mt-6 flex gap-3">
           {editing ? (
             <>
               <Link to={url} className={btn.secondary}>
                 Cancel
               </Link>
-              <button type="submit" disabled={save.isPending || (submitted && !valid)} className={btn.success}>
+              <button type="submit" disabled={save.isPending || (submitted && !valid)} className={`${btn.success} ml-auto`}>
                 <Check className="size-4" /> {save.isPending ? 'Saving…' : 'Save'}
               </button>
             </>
           ) : (
-            <Link to="edit" className={btn.primary}>
+            <Link to="edit" className={`${btn.primary} ml-auto`}>
               <Pencil className="size-4" /> Edit
             </Link>
           )}

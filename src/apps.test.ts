@@ -25,7 +25,7 @@ assert.equal(projectUrl('NIFTY50@scalping_9.20_multi_variant_with_delta_paper_dr
 
 // Every root, id, database and backend engine is distinct, so no two apps share routes, cache keys or data.
 for (const k of ['id', 'root', 'db', 'engine'] as const) assert.equal(new Set(apps.map((a) => a[k])).size, apps.length, `duplicate ${k}`);
-assert.deepEqual(apps.map((a) => a.label), ['No Delta Multi Variant', 'With Delta Multi Variant', 'No Delta Paper', 'No Delta Live', 'With Delta Paper', 'With Delta Live']);
+assert.deepEqual(apps.map((a) => a.label), ['No Delta Multi Variant', 'With Delta Multi Variant', 'No Delta Paper', 'With Delta Paper', 'No Delta Live', 'With Delta Live']);
 assert.deepEqual(apps.filter((a) => a.broker).map((a) => a.id), ['no-delta-paper', 'no-delta-live']); // the broker portal stays where it was
 
 console.log('apps ok');

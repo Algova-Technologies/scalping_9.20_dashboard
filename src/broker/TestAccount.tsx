@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { ArrowRight, FlaskConical, Loader, X } from 'lucide-react';
+import { ArrowRight, FlaskConical, Loader, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
 import { btn, card } from '@/shared';
 import { bapi, inr, json } from './api';
@@ -51,9 +51,11 @@ export default function TestAccount() {
                 />
               </label>
             ))}
-            <button className={btn.primary} disabled={test.isPending}>
-              {test.isPending && <Loader className="size-4 animate-spin" />} Login & get wallet
-            </button>
+            <div className="flex justify-end">
+              <button className={btn.primary} disabled={test.isPending}>
+                {test.isPending ? <Loader className="size-4 animate-spin" /> : <Wallet className="size-4" />} Check balance
+              </button>
+            </div>
             {test.error && <p className="text-sm text-red-600">{test.error.message}</p>}
             {test.data &&
               (test.data.success ? (

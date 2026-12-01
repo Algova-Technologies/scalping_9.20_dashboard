@@ -23,12 +23,15 @@ const tInvested = (t: Trade) => t.invested;
 const actionBtn = 'rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700';
 
 type Stat = { label: string; value: string; cls: string };
+export type Sort = 'asc' | 'desc' | null;
 type Col<T> = { head: string; cell: (r: T) => ReactNode; cls?: (r: T) => string };
 
 // One column list renders two ways, so nothing ever scrolls sideways:
 // a wrapping table on wide screens (xl+), stacked label/value cards below that.
-function Section<T>(props: { title: string; stats: Stat[]; cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; empty: string }) {
-  const { title, stats, cols, rows, rowKey, empty } = props;
+// sort: by PnL, ascending/descending; null keeps each screen's natural order.
+function Section<T extends { pnl: number }>(props: { title: string; stats: Stat[]; cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; empty: string; sort: Sort }) {
+  const { title, stats, cols, rowKey, empty, sort } = props;
+  const rows = sort ? [...props.rows].sort((a, b) => (sort === 'asc' ? a.pnl - b.pnl : b.pnl - a.pnl)) : props.rows;
   return (
     <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
       <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -125,7 +128,7 @@ export function weekLabel(key: string) {
   return `Week ${isoWeek(parse(key))}`;
 }
 
-export function WeeklyPerformance({ trades, onViewDaily }: { trades: Trade[]; onViewDaily: (weekKey: string) => void }) {
+export function WeeklyPerformance({ trades, onViewDaily, sort }: { trades: Trade[]; onViewDaily: (weekKey: string) => void; sort: Sort }) {
   const rows = weeks(trades);
   type R = (typeof rows)[number];
   const avgPct = sum(rows, (r) => r.pct) / (rows.length || 1);
@@ -148,11 +151,11 @@ export function WeeklyPerformance({ trades, onViewDaily }: { trades: Trade[]; on
       ),
     },
   ];
-  return <Section title="Weekly Trading Performance" stats={stats} cols={cols} rows={rows} rowKey={(r) => r.key} empty="No trading weeks yet." />;
+  return <Section title="Weekly Trading Performance" stats={stats} cols={cols} rows={rows} rowKey={(r) => r.key} empty="No trading weeks yet." sort={sort} />;
 }
 
 // ---- daily ----
-export function DailyPerformance({ trades, weekKey, onViewTrades }: { trades: Trade[]; weekKey: string; onViewTrades: (day: string) => void }) {
+export function DailyPerformance({ trades, weekKey, onViewTrades, sort }: { trades: Trade[]; weekKey: string; onViewTrades: (day: string) => void; sort: Sort }) {
   const rows = days(trades).filter((d) => ymd(monday(parse(d.date))) === weekKey).reverse(); // newest first
   type R = (typeof rows)[number];
   const pnl = sum(rows, (r) => r.pnl);
@@ -181,11 +184,11 @@ export function DailyPerformance({ trades, weekKey, onViewTrades }: { trades: Tr
       ),
     },
   ];
-  return <Section title="Daily Trading Performance" stats={stats} cols={cols} rows={rows} rowKey={(r) => r.date} empty="No trading days in this week." />;
+  return <Section title="Daily Trading Performance" stats={stats} cols={cols} rows={rows} rowKey={(r) => r.date} empty="No trading days in this week." sort={sort} />;
 }
 
 // ---- individual trades ----
-export function TradesPerformance({ trades: all, day }: { trades: Trade[]; day: string }) {
+export function TradesPerformance({ trades: all, day, sort }: { trades: Trade[]; day: string; sort: Sort }) {
   const rows = all.filter((t) => t.date === day).sort((a, b) => a.entrySec - b.entrySec);
   const pnl = sum(rows, tPnl);
   const invested = sum(rows, tInvested);
@@ -216,7 +219,7 @@ export function TradesPerformance({ trades: all, day }: { trades: Trade[]; day: 
     { head: '% PnL', cell: (t) => fmt(pct(t)), cls: (t) => `font-medium ${tone(pct(t))}` },
     { head: 'Avg Time Duration', cell: (t) => <Duration s={t.durSec} /> },
   ];
-  return <Section title={`Individual Trades for ${dayLabel(day)}`} stats={stats} cols={cols} rows={rows} rowKey={(t) => t.id} empty="No trades on this day." />;
+  return <Section title={`Individual Trades for ${dayLabel(day)}`} stats={stats} cols={cols} rows={rows} rowKey={(t) => t.id} empty="No trades on this day." sort={sort} />;
 }
 
 export { inr, hms, clock };

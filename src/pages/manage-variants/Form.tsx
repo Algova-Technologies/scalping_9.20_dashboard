@@ -100,11 +100,11 @@ function Editor({ p, variant, all }: { p: Project; variant?: Variant; all: Varia
           })}
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="mt-6 flex gap-3">
           <Link to={back} className={btn.secondary}>
             Cancel
           </Link>
-          <button type="submit" disabled={save.isPending || (submitted && !valid)} className={btn.success}>
+          <button type="submit" disabled={save.isPending || (submitted && !valid)} className={`${btn.success} ml-auto`}>
             <Check className="size-4" /> {save.isPending ? 'Saving…' : 'Save'}
           </button>
         </div>

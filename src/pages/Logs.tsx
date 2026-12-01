@@ -36,13 +36,13 @@ const useLogDates = (db: string, type: string, on: boolean) =>
     enabled: on && !!db && !!type,
   });
 
-// Downloads what the screen shows, every page of it, as CSV: same scope, type, archive date and search (backend /logs/export).
+// Downloads what the screen shows, every page of it, as CSV: same scope, type, archive date, search and sort (backend /logs/export).
 function ExportLogs({ params }: { params: Params }) {
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);
     try {
-      const qs = new URLSearchParams({ type: params.type, scope: params.scope, ...(params.date && { from: params.date, to: params.date }), ...(params.q && { q: params.q }) });
+      const qs = new URLSearchParams({ type: params.type, scope: params.scope, ...(params.date && { from: params.date, to: params.date }), ...(params.q && { q: params.q }), sort: params.sort });
       await download(`/api/projects/${encodeURIComponent(params.db)}/logs/export?${qs}`, `${params.type}_${params.scope}_${params.date || 'all'}.csv`);
     } catch (e) {
       alert(`Export failed: ${e instanceof Error ? e.message : e}`);
@@ -52,7 +52,7 @@ function ExportLogs({ params }: { params: Params }) {
   };
   return (
     <button onClick={run} disabled={busy} className={`${btn.secondary} h-8 px-3`}>
-      <Download className="size-4" /> {busy ? 'Exporting…' : 'Export logs'}
+      <Download className="size-4" /> {busy ? 'Exporting…' : 'Export CSV'}
     </button>
   );
 }
@@ -141,12 +141,7 @@ export function Component() {
     <>
       <Crumbs
         items={[...projectTrail(p), { label: title }]}
-        right={
-          <div className="flex flex-wrap items-center gap-3">
-            <ExportLogs params={params} />
-            {screens}
-          </div>
-        }
+        right={screens}
       />
       <section className="rounded-xl border border-zinc-200 bg-white shadow-sm">
         {/* lg+: entry count far left, title centred in the space between, controls far right. Smaller: stacked. */}
@@ -204,6 +199,7 @@ export function Component() {
                 className="h-9 w-64 max-w-full rounded-md border border-zinc-300 bg-white pr-3 pl-9 text-sm placeholder:text-zinc-400 focus:ring-2 focus:ring-blue-100 focus:outline-none"
               />
             </label>
+            <ExportLogs params={params} />
           </div>
         </div>
 

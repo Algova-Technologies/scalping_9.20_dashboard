@@ -72,11 +72,11 @@ export function Component() {
           {confirming ? (
             <>
               <span className="text-sm text-zinc-700">Delete this user permanently?</span>
-              <button onClick={() => remove.mutate()} disabled={remove.isPending} className={btn.danger}>
-                {remove.isPending ? 'Deleting…' : 'Yes, delete'}
-              </button>
               <button onClick={() => setConfirming(false)} className={btn.secondary}>
                 Cancel
+              </button>
+              <button onClick={() => remove.mutate()} disabled={remove.isPending} className={btn.danger}>
+                {remove.isPending ? 'Deleting…' : 'Yes, delete'}
               </button>
             </>
           ) : (

@@ -20,7 +20,7 @@ export const projectTrail = (p: { id: string; name: string; database: string }, 
 // `right` sits on the same line, pushed to the far end (e.g. a LiveReload).
 export function Crumbs({ items, right }: { items: { label: string; to?: string }[]; right?: ReactNode }) {
   const nav = (
-    <nav aria-label="Breadcrumb" className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm ${right ? 'min-w-0' : 'mb-4'}`}>
+    <nav aria-label="Breadcrumb" className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm ${right ? 'min-w-0 flex-1 max-md:basis-full' : 'mb-4'}`}>
       {items.map((c, i) => (
         <Fragment key={c.label}>
           {i > 0 && <ChevronRight className="size-4 shrink-0 text-zinc-300" />}
@@ -39,9 +39,9 @@ export function Crumbs({ items, right }: { items: { label: string; to?: string }
   );
   if (!right) return nav;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
+    <div className="mb-4 flex flex-wrap items-center gap-3 md:flex-nowrap">
       {nav}
-      <div className="ml-auto">{right}</div>
+      <div className="ml-auto shrink-0">{right}</div>
     </div>
   );
 }
@@ -132,7 +132,7 @@ export function ConfirmDelete(props: { noun: string; name: string | null; pendin
         </div>
       </div>
       {error && <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error.message}</p>}
-      <div className="mt-6 flex justify-end gap-3">
+      <div className="mt-6 flex justify-between gap-3">
         <button autoFocus onClick={onCancel} className={btn.secondary}>
           Cancel
         </button>

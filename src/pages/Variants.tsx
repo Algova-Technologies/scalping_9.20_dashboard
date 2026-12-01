@@ -1,7 +1,8 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useParams, useSearchParams } from 'react-router';
 import { useProject, useTrades } from '../projects';
 import { Crumbs, LiveReload, MissingProject, projectTrail } from '../shared';
-import { DailyPerformance, dayLabel, TradesPerformance, WeeklyPerformance, weekLabel } from '../Performance';
+import { DailyPerformance, dayLabel, type Sort, TradesPerformance, WeeklyPerformance, weekLabel } from '../Performance';
 import { projectUrl } from '@/apps';
 
 // The project toolbar lives in the app header (see ProjectHeader.tsx).
@@ -21,6 +22,10 @@ export function Component() {
   const isDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   const week = isDate(params.get('week'));
   const day = week && isDate(params.get('day'));
+  // ?sort cycles none → asc → desc → none; drilling down or switching tabs rebuilds the params, so each screen starts unsorted.
+  const sort: Sort = params.get('sort') === 'asc' ? 'asc' : params.get('sort') === 'desc' ? 'desc' : null;
+  const nextSort = sort === null ? 'asc' : sort === 'asc' ? 'desc' : null;
+  const SortIcon = sort === 'asc' ? ArrowUp : sort === 'desc' ? ArrowDown : ArrowUpDown;
   const base = active ? `${projectUrl(p.id)}/variants?variant=${active.id}` : '';
 
   // Breadcrumb tail: every level but the last is a link back up.
@@ -58,25 +63,39 @@ export function Component() {
           <>
             <Crumbs
               items={[...projectTrail(p), { label: active.name, to: base }, ...levels.map((l, i) => (i < levels.length - 1 ? l : { label: l.label }))]}
-              right={<LiveReload isFetching={trades.isFetching} dataUpdatedAt={trades.dataUpdatedAt} onReload={() => trades.refetch()} />}
+              right={
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setParams((q) => (nextSort ? q.set('sort', nextSort) : q.delete('sort'), q), { replace: true })}
+                    title={sort ? `Sorted by PnL, ${sort === 'asc' ? 'low to high' : 'high to low'}. Click to change.` : 'Sort by PnL'}
+                    aria-label={sort ? `Sorted by PnL ${sort === 'asc' ? 'ascending' : 'descending'}. Click to change.` : 'Sort by PnL'}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm ${sort ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-zinc-200 text-zinc-600 hover:border-zinc-400 hover:text-zinc-900'}`}
+                  >
+                    <SortIcon className="size-4" /> PnL
+                  </button>
+                  <LiveReload isFetching={trades.isFetching} dataUpdatedAt={trades.dataUpdatedAt} onReload={() => trades.refetch()} />
+                </div>
+              }
             />
             {!trades.data ? (
               <p className="rounded-xl border border-zinc-200 bg-white py-10 text-center text-sm text-zinc-400">
                 {trades.error ? <span className="text-red-600">{trades.error.message}</span> : 'Loading…'}
               </p>
             ) : day ? (
-              <TradesPerformance key={active.id + day} trades={trades.data} day={day} />
+              <TradesPerformance key={active.id + day} trades={trades.data} day={day} sort={sort} />
             ) : week ? (
               <DailyPerformance
                 key={active.id + week}
                 trades={trades.data}
                 weekKey={week}
+                sort={sort}
                 onViewTrades={(d) => setParams({ variant: String(active.id), week, day: d })}
               />
             ) : (
               <WeeklyPerformance
                 key={active.id}
                 trades={trades.data}
+                sort={sort}
                 onViewDaily={(w) => setParams({ variant: String(active.id), week: w })}
               />
             )}

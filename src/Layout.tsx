@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Building2 } from 'lucide-react';
+import { Activity, Building2, FileText, Layers, Radio } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { api } from './api';
 import { appGroups, appOf } from './apps';
@@ -10,6 +10,12 @@ import ThemeToggle from './ThemeToggle';
 import { useProject } from './projects';
 
 type Health = { status: string; version: string };
+
+// Outline icon per tab kind, from the app id: multi variant, paper or live.
+function TabIcon({ id }: { id: string }) {
+  const Icon = id.endsWith('-multi-variant') ? Layers : id.endsWith('-paper') ? FileText : Radio;
+  return <Icon aria-hidden className="size-3.5 shrink-0" />;
+}
 
 
 export default function Layout() {
@@ -28,50 +34,26 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* 1800px+: one line, three columns: left | clock | right (six apps + project controls need that width). Equal 1fr sides keep the clock centred;
-          if the controls need more room their column grows (clock nudges left) rather than overlapping.
-          Smaller screens: everything wraps in a row. */}
-      <header className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 border-b border-zinc-200 bg-white px-4 py-2 sm:px-6 min-[1800px]:grid min-[1800px]:grid-cols-[1fr_auto_1fr]">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex items-center gap-2 font-semibold">
-          <Activity className="size-5" /> Algova
-        </div>
-        <nav className="flex gap-1 text-sm">
-          <NavLink
-            to={app.root}
-            end
-            className={({ isActive }) =>
-              `rounded-md px-3 py-1.5 ${isActive ? 'bg-zinc-100 font-medium' : 'text-zinc-500 hover:text-zinc-900'}`
-            }
-          >
-            Dashboard
-          </NavLink>
-        </nav>
-        {/* Project switcher: each app owns the routes under its root (apps.ts). */}
-        {/* Six apps: they wrap onto more lines rather than run off a narrow screen. */}
-        {/* Grouped in pairs (appGroups): multi variant | no delta paper/live | with delta paper/live. */}
-        <div role="radiogroup" aria-label="Project" className="flex max-w-full flex-wrap items-center gap-x-6 gap-y-2">
-          {appGroups.map((group) => (
-          <div key={group[0].id} className="flex flex-wrap items-center gap-0.5 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 sm:gap-1 sm:p-1">
-          {group.map((a) => (
-            <button
-              key={a.id}
-              role="radio"
-              aria-checked={a.id === app.id}
-              onClick={() => navigate(a.root)}
-              className={`h-7 rounded-md px-2 text-xs whitespace-nowrap transition sm:px-3 sm:text-sm ${
-                a.id === app.id ? 'bg-white font-medium text-zinc-900 shadow-xs ring-1 ring-zinc-200' : 'text-zinc-600 hover:bg-white hover:text-zinc-900'
-              }`}
-            >
-              {a.label}
-            </button>
-          ))}
+      {/* Header: logo | clock (centred) | controls. Subheader: Dashboard + the app switcher (grouped in pairs, appGroups). */}
+      <header className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-x-6 border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2 font-semibold">
+            <Activity className="size-5" /> Algova
           </div>
-          ))}
-        </div>
+          <nav className="flex gap-1 text-sm">
+            <NavLink
+              to={app.root}
+              end
+              className={({ isActive }) =>
+                `rounded-md px-3 py-1.5 ${isActive ? 'bg-zinc-100 font-medium' : 'text-zinc-500 hover:text-zinc-900'}`
+              }
+            >
+              Dashboard
+            </NavLink>
+          </nav>
         </div>
         <Clock />
-        <div className="ml-auto flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {project && <ProjectHeader p={project} />}
           {app.broker && (
             <Link
@@ -87,11 +69,34 @@ export default function Layout() {
           <ThemeToggle />
         </div>
       </header>
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
+        <div role="radiogroup" aria-label="Project" className="flex max-w-full flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          {appGroups.map((group) => (
+            <div key={group[0].id} className="flex flex-wrap items-center gap-0.5 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 sm:gap-1 sm:p-1">
+              {group.map((a) => (
+                <button
+                  key={a.id}
+                  role="radio"
+                  aria-checked={a.id === app.id}
+                  onClick={() => navigate(a.root)}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition sm:px-3 sm:text-sm ${
+                    a.id === app.id ? 'bg-white font-medium text-zinc-900 shadow-xs ring-1 ring-zinc-200' : 'text-zinc-600 hover:bg-white hover:text-zinc-900'
+                  }`}
+                >
+                  {a.id.endsWith('-live') && <span aria-label="Live" className="size-2 animate-pulse rounded-full bg-emerald-500" />}
+                  <TabIcon id={a.id} />
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
       {/* flex column so a page can claim the leftover height with flex-1 (project home fits one screen) */}
       <main className="flex flex-1 flex-col bg-zinc-50 p-6">
         <Outlet />
       </main>
-      <footer className="flex h-10 bg-white items-center gap-2 border-t border-zinc-200 px-6 text-xs text-zinc-500">
+      <footer className="flex h-10 bg-white items-center justify-end gap-2 border-t border-zinc-200 px-6 text-xs text-zinc-500">
         <span className={`size-2 rounded-full ${dot}`} /> {status}
       </footer>
     </div>

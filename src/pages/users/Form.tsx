@@ -150,11 +150,11 @@ function UserForm({ p, user, users }: { p: { id: string; name: string; db: strin
           })}
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="mt-6 flex gap-3">
           <Link to={user ? `${listUrl}/${user.user_id}` : listUrl} className={btn.secondary}>
             Cancel
           </Link>
-          <button type="submit" disabled={save.isPending || (submitted && !valid)} className={btn.success}>
+          <button type="submit" disabled={save.isPending || (submitted && !valid)} className={`${btn.success} ml-auto`}>
             <Check className="size-4" /> {save.isPending ? 'Saving…' : 'Save'}
           </button>
         </div>
