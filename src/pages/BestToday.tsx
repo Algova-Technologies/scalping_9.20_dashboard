@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Activity, Maximize2, Minimize2, Trophy } from 'lucide-react';
+import { Maximize2, Minimize2, Trophy } from 'lucide-react';
+import logo from '../assets/logo.png';
 import { api } from '../api';
 import { fromApi, type ApiTrade } from '../metrics';
 import { inr } from '../Performance';
@@ -56,7 +57,7 @@ export function Component() {
         <div className="bg-emerald-50 px-5 pt-3 pb-5 text-center">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-semibold text-zinc-900">
-              <Activity className="size-4" /> Algova
+              <img src={logo} alt="" className="size-6" /> Algova
             </div>
             <button type="button" onClick={toggle} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'} className="rounded-md p-1.5 text-zinc-500 hover:bg-emerald-100 hover:text-zinc-900">
               {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
