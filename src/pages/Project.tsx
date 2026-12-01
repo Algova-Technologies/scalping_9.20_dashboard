@@ -4,13 +4,14 @@ import { Link, useParams } from 'react-router';
 import { byVariant, stats, type Stats } from '../metrics';
 import { hms, inr } from '../Performance';
 import { fmt, sessionLabel, tone, useProject, useTrades } from '../projects';
-import { Crumbs, projectTrail, LiveReload, Notice, MissingProject } from '../shared';
+import { Crumbs, projectTrail, LiveReload, Notice, MissingProject, useSort } from '../shared';
 import { projectUrl } from '@/apps';
 
 // Project home: a summary row for the whole project, then one overview card per variant
 // with the same metrics side by side. Each card opens that variant's performance screen.
 export function Component() {
   const { id } = useParams();
+  const { sort, button: sortBtn } = useSort('today %');
   const { project: p, isFetching, dataUpdatedAt, refetch } = useProject(id);
   const trades = useTrades(id);
   // Grouped and summarised once per trades/variants change, not on every header poll.
@@ -34,7 +35,21 @@ export function Component() {
       }}
     />
   );
-  const crumbs = <Crumbs items={projectTrail(p, true)} right={live} />;
+  const crumbs = (
+    <Crumbs
+      items={projectTrail(p, true)}
+      right={
+        vs.length > 1 ? (
+          <div className="flex items-center gap-3">
+            {sortBtn}
+            {live}
+          </div>
+        ) : (
+          live
+        )
+      }
+    />
+  );
   if (vs.length === 0)
     return (
       <>
@@ -87,7 +102,8 @@ export function Component() {
       {/* Rows share the leftover height only when there are enough cards to fill it (2+ rows); fewer cards keep
           their natural height instead of stretching into a tall, mostly empty card. */}
       <div className={`mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${vs.length > 3 ? 'md:flex-1 md:auto-rows-[minmax(min-content,1fr)]' : 'content-start'}`}>
-        {vs.map((v) => (
+        {(sort ? [...vs].sort((a, b) => (a.today_pct - b.today_pct) * (sort === 'asc' ? 1 : -1)) : vs
+        ).map((v) => (
           <VariantCard
             key={v.id}
             to={`${projectUrl(p.id)}/variants?variant=${v.id}`}

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Building2, FileText, Layers, Radio } from 'lucide-react';
+import { Activity, Building2, FileText, Layers, Radio, Trophy } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { api } from './api';
 import { appGroups, appOf } from './apps';
+import { btn } from './shared';
 import TestAccount from './broker/TestAccount';
 import Clock from './Clock';
 import ProjectHeader from './ProjectHeader';
@@ -26,7 +27,9 @@ export default function Layout() {
 
   const match = useMatch('/:app/projects/:id/*') // a multi variant app's project screens;
   const { project } = useProject(match?.params.id);
-  const app = appOf(useLocation().pathname);
+  const { pathname } = useLocation();
+  const app = appOf(pathname);
+  const global = pathname === '/best-today'; // not tied to any app: no tab selected
   const navigate = useNavigate();
 
   const status = isPending ? 'Checking…' : isError ? 'Offline' : `Online · v${data.version}`;
@@ -55,7 +58,7 @@ export default function Layout() {
         <Clock />
         <div className="flex flex-wrap items-center justify-end gap-2">
           {project && <ProjectHeader p={project} />}
-          {app.broker && (
+          {app.broker && !global && (
             <Link
               to={`${app.root}/broker`}
               title="Broker portal"
@@ -65,7 +68,12 @@ export default function Layout() {
               <Building2 className="size-4" />
             </Link>
           )}
-          <TestAccount />
+          {!project && (
+            <Link to="/best-today" className={btn.secondary}>
+              <Trophy className="size-4" /> Today's best
+            </Link>
+          )}
+          {!project && <TestAccount />}
           <ThemeToggle />
         </div>
       </header>
@@ -77,10 +85,10 @@ export default function Layout() {
                 <button
                   key={a.id}
                   role="radio"
-                  aria-checked={a.id === app.id}
+                  aria-checked={!global && a.id === app.id}
                   onClick={() => navigate(a.root)}
                   className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition sm:px-3 sm:text-sm ${
-                    a.id === app.id ? 'bg-white font-medium text-zinc-900 shadow-xs ring-1 ring-zinc-200' : 'text-zinc-600 hover:bg-white hover:text-zinc-900'
+                    !global && a.id === app.id ? 'bg-white font-medium text-zinc-900 shadow-xs ring-1 ring-zinc-200' : 'text-zinc-600 hover:bg-white hover:text-zinc-900'
                   }`}
                 >
                   {a.id.endsWith('-live') && <span aria-label="Live" className="size-2 animate-pulse rounded-full bg-emerald-500" />}

@@ -1,9 +1,29 @@
-import { ArrowLeft, ChevronRight, Eye, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronRight, Eye, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
+import type { Sort } from './Performance';
 import { dbShort, isDryrun, useProject } from './projects';
 import { api } from './api';
 import { projectUrl, scalpingFor } from '@/apps';
+
+// ?sort in the URL cycles none → asc → desc → none. Returns the current order and its toggle button.
+export function useSort(what: string) {
+  const [params, setParams] = useSearchParams();
+  const sort: Sort = params.get('sort') === 'asc' ? 'asc' : params.get('sort') === 'desc' ? 'desc' : null;
+  const next = sort === null ? 'asc' : sort === 'asc' ? 'desc' : null;
+  const Icon = sort === 'asc' ? ArrowUp : sort === 'desc' ? ArrowDown : ArrowUpDown;
+  const button = (
+    <button
+      onClick={() => setParams((q) => (next ? q.set('sort', next) : q.delete('sort'), q), { replace: true })}
+      title={sort ? `Sorted by ${what}, ${sort === 'asc' ? 'low to high' : 'high to low'}. Click to change.` : `Sort by ${what}`}
+      aria-label={sort ? `Sorted by ${what} ${sort === 'asc' ? 'ascending' : 'descending'}. Click to change.` : `Sort by ${what}`}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm ${sort ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-zinc-200 text-zinc-600 hover:border-zinc-400 hover:text-zinc-900'}`}
+    >
+      <Icon className="size-4" /> PnL
+    </button>
+  );
+  return { sort, button };
+}
 
 // Project-scoped call: dbApi(db, '/api/get_users') → /api/projects/<db>/get_users.
 // The project travels in the URL, so there's no server session to connect or lose.

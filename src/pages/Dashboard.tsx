@@ -1,7 +1,8 @@
 import { Database, UserCog } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { dbShort, fmt, isDryrun, sessionLabel, tone, type Project, useDatabases, useProjects } from '../projects';
-import { LiveReload } from '../shared';
+import { LiveReload, useSort } from '../shared';
+import type { Sort } from '../Performance';
 import { appOf, projectUrl } from '@/apps';
 
 // One colour per database so cards show where they come from. Dry-run databases get warm "not real money"
@@ -22,7 +23,8 @@ const DRYRUN_COLORS = [
 ];
 type DbColor = (typeof LIVE_COLORS)[number];
 
-function ProjectCard({ p, color }: { p: Project; color: DbColor }) {
+function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sort }) {
+  const vs = sort ? [...p.variants].sort((a, b) => (a.today_pct - b.today_pct) * (sort === 'asc' ? 1 : -1)) : p.variants;
   return (
     <Link
       to={`${projectUrl(p.id)}`}
@@ -61,7 +63,7 @@ function ProjectCard({ p, color }: { p: Project; color: DbColor }) {
         </span>
       </p>
       <dl className="relative mt-3 -mx-3 grid grid-cols-3 gap-y-3 text-sm @lg:grid-cols-4">
-        {p.variants.map((v) => (
+        {vs.map((v) => (
           <div
             key={v.id}
             className="flex min-w-0 items-baseline justify-between gap-2 px-3"
@@ -88,6 +90,7 @@ export function Component() {
   // This app's databases only (its Go project's database + its dry-run copy); All = both of them.
   const app = appOf(useLocation().pathname);
   const [params, setParams] = useSearchParams();
+  const { sort, button: sortBtn } = useSort('today %');
   const databases = useDatabases(app.engine);
   const all = databases.data ?? [];
   const asked = params.get('db');
@@ -127,7 +130,8 @@ export function Component() {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{app.name}</h1>
-        <LiveReload className="ml-auto" isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} />
+        <div className="ml-auto">{sortBtn}</div>
+        <LiveReload isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} />
       </div>
       <div role="radiogroup" aria-label="Database" className="mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
         {tab(undefined)}
@@ -144,7 +148,7 @@ export function Component() {
       {data?.length === 0 && <p className="mt-6 text-sm text-zinc-500">No trading projects found.</p>}
       <div className="mt-6 grid gap-4 min-[1024px]:grid-cols-2 min-[1360px]:grid-cols-3">
         {data?.map((p) => (
-          <ProjectCard key={p.id} p={p} color={colorOf(p.database)} />
+          <ProjectCard key={p.id} p={p} color={colorOf(p.database)} sort={sort} />
         ))}
       </div>
     </>

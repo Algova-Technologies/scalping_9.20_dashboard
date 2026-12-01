@@ -9,7 +9,7 @@ const fields = [
   ['api_key', 'API key', 'e.g. AbCdEfGh'],
   ['client_id', 'Client code', 'e.g. A123456'],
   ['password', 'MPIN / password', 'e.g. 4-digit MPIN'],
-  ['totp', 'TOTP (6 digits)', 'e.g. 123456'],
+  ['totp', 'TOTP code or secret', 'secret recommended: codes expire in 30s'],
 ] as const;
 const input = 'h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:ring-2 focus:ring-blue-100 focus:outline-none';
 

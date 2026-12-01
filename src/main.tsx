@@ -38,6 +38,7 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <Navigate replace to={apps[0].root} /> }, // the first app in the header
+      { path: 'best-today', lazy: () => import('./pages/BestToday') }, // across every app: belongs to none
       // Older addresses of the project screens (/projects/..., /scalping-9-20-multi-variant-paper/...) go to the
       // project's own multi variant app, picked from the database in its id.
       { path: 'projects/*', loader: oldLink, Component: () => null },
@@ -46,6 +47,7 @@ const router = createBrowserRouter([
         path: app.root.slice(1), // every app (apps.ts): /scalping-9-20-no-delta-multi-variant/..., /scalping-9-20-no-delta-paper/..., ...
         children: [
           { index: true, lazy: () => import('./pages/Dashboard') },
+          { path: 'best-today', element: <Navigate replace to="/best-today" /> }, // older per-app address
           { path: 'projects/:id', lazy: () => import('./pages/Project') },
           { path: 'projects/:id/variants', lazy: () => import('./pages/Variants') },
           { path: 'projects/:id/positions', lazy: () => import('./pages/Positions') },
