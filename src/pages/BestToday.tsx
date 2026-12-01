@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Trophy } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, Maximize2, Minimize2, Trophy } from 'lucide-react';
 import { api } from '../api';
 import { fromApi, type ApiTrade } from '../metrics';
 import { inr } from '../Performance';
@@ -15,6 +16,22 @@ const dur = (sec: number) => (sec < 60 ? `${Math.round(sec)} sec` : `${Math.floo
 export function Component() {
   const q = useQuery({ queryKey: ['best-trade-today'], queryFn: () => api<Best | null>('/api/best-trade-today'), refetchInterval: 30_000 }); // scans every database: not every second
   const b = q.data;
+  // Fixed overlay works everywhere (iPhone Safari has no element fullscreen); the Fullscreen API also hides browser chrome where supported.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const off = () => !document.fullscreenElement && setFull(false);
+    document.addEventListener('fullscreenchange', off);
+    return () => document.removeEventListener('fullscreenchange', off);
+  }, []);
+  const toggle = () => {
+    if (full) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setFull(false);
+    } else {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      setFull(true);
+    }
+  };
   const t = b && fromApi(b.trade);
   const rows: [string, string][] = b && t
     ? [
@@ -34,9 +51,17 @@ export function Component() {
   const day = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <div className="mx-auto w-full max-w-sm">
-      <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
-        <div className="bg-emerald-50 px-5 py-5 text-center">
+    <div className={full ? 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-zinc-50 p-4' : ''}>
+      <section className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+        <div className="bg-emerald-50 px-5 pt-3 pb-5 text-center">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-semibold text-zinc-900">
+              <Activity className="size-4" /> Algova
+            </div>
+            <button type="button" onClick={toggle} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'} className="rounded-md p-1.5 text-zinc-500 hover:bg-emerald-100 hover:text-zinc-900">
+              {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            </button>
+          </div>
           <div className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
             <Trophy className="size-4" /> Today's Trade
           </div>
@@ -45,12 +70,12 @@ export function Component() {
             <>
               <div className="mt-3 grid grid-cols-2 divide-x divide-emerald-200">
                 <div>
-                  <div className="text-xs text-zinc-500">Return</div>
                   <div className={`text-3xl font-bold tabular-nums ${tone(b.pct)}`}>{fmt(b.pct)}</div>
+                  <div className="text-xs text-zinc-500">Return</div>
                 </div>
                 <div>
-                  <div className="text-xs text-zinc-500">Net PnL</div>
                   <div className={`text-3xl font-bold tabular-nums ${tone(b.trade.pnl)}`}>{inr(b.trade.pnl)}</div>
+                  <div className="text-xs text-zinc-500">Net PnL</div>
                 </div>
               </div>
             </>
