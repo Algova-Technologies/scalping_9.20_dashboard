@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Maximize2, Minimize2, Trophy } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { api } from '../api';
 import { fromApi, type ApiTrade } from '../metrics';
@@ -56,15 +56,15 @@ export function Component() {
       <section className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
         <div className="bg-emerald-50 px-5 pt-3 pb-5 text-center">
           <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-semibold text-zinc-900">
-              <img src={logo} alt="" className="size-6" /> Algova
+            <div className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
+              <img src={logo} alt="" className="size-8" /> Algova
             </div>
             <button type="button" onClick={toggle} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'} className="rounded-md p-1.5 text-zinc-500 hover:bg-emerald-100 hover:text-zinc-900">
               {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             </button>
           </div>
           <div className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
-            <Trophy className="size-4" /> Today's Trade
+            Today's Trade
           </div>
           <div className="mt-0.5 text-xs text-zinc-500">{day}</div>
           {b && (

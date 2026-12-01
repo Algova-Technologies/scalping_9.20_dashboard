@@ -89,18 +89,17 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
 
 export function Component() {
   // every user; per-project user filters apply inside a project. Live every second, like every screen.
-  // ?db=<name> in the URL keeps the choice across reloads and links; ?db=all = All; absent = the first live database.
-  // This app's databases only (its Go project's database + its dry-run copy); All = both of them.
+  // ?db=<name> in the URL keeps the choice across reloads and links; absent/unknown = the first live database.
+  // This app's databases only (its Go project's database + its dry-run copy).
   const app = appOf(useLocation().pathname);
   const [params, setParams] = useSearchParams();
   const { sort, button: sortBtn } = useSort('today %');
   const databases = useDatabases(app.engine);
   const all = databases.data ?? [];
   const asked = params.get('db');
-  const picked = asked === 'all' || (asked && all.includes(asked)) ? asked : all.find((d) => !isDryrun(d)) ?? all[0];
-  const database = picked === 'all' ? undefined : picked;
-  // Without ?db, wait for the database list so the first fetch is already the live one (All if the list fails).
-  const resolved = params.get('db') === 'all' || !databases.isPending;
+  const database = asked && all.includes(asked) ? asked : all.find((d) => !isDryrun(d)) ?? all[0];
+  // Wait for the database list so the first fetch is already the picked one (every database if the list fails).
+  const resolved = !databases.isPending;
   const colorOf = (d: string) => {
     const set = isDryrun(d) ? DRYRUN_COLORS : LIVE_COLORS;
     const group = all.filter((x) => isDryrun(x) === isDryrun(d));
@@ -108,24 +107,24 @@ export function Component() {
   };
   const projects = useProjects(undefined, resolved, undefined, database);
   const { isPending, error, isFetching, dataUpdatedAt, refetch } = projects;
-  const data = projects.data?.filter((p) => all.includes(p.database)); // All fetches every database: keep this app's
+  const data = projects.data?.filter((p) => all.includes(p.database)); // a failed list fetches every database: keep this app's
   // The engine's own database first, then its dry run; empty groups hidden. The group label says which.
   const groups = ([['Engine', all.filter((d) => !isDryrun(d))], ['Dry run', all.filter(isDryrun)]] as const).filter(([, ds]) => ds.length);
-  const tab = (d: string | undefined) => {
+  const tab = (d: string) => {
     const on = d === database;
     return (
       <button
-        key={d ?? ''}
+        key={d}
         role="radio"
         aria-checked={on}
-        title={d ?? `Every ${app.label} database`}
-        onClick={() => setParams({ db: d ?? 'all' })}
+        title={d}
+        onClick={() => setParams({ db: d })}
         className={`inline-flex h-7 items-center gap-2 rounded-md border px-2.5 text-sm whitespace-nowrap transition ${
-          on ? `${d ? colorOf(d).chip : 'border-zinc-300 bg-white'} font-medium text-zinc-900 shadow-xs` : 'border-transparent text-zinc-600 hover:bg-white hover:text-zinc-900'
+          on ? `${colorOf(d).chip} font-medium text-zinc-900 shadow-xs` : 'border-transparent text-zinc-600 hover:bg-white hover:text-zinc-900'
         }`}
       >
-        {d && <span className={`size-2 rounded-full ${colorOf(d).dot}`} />}
-        {d ? dbShort(d) : 'All'}
+        <span className={`size-2 rounded-full ${colorOf(d).dot}`} />
+        {dbShort(d)}
       </button>
     );
   };
@@ -136,15 +135,14 @@ export function Component() {
         <div className="ml-auto">{sortBtn}</div>
         <LiveReload isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} />
       </div>
-      <div role="radiogroup" aria-label="Database" className="mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
-        {tab(undefined)}
+      {groups.length > 0 && <div role="radiogroup" aria-label="Database" className="mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
         {groups.map(([label, ds]) => (
-          <div key={label} role="group" aria-label={label} className="flex flex-wrap items-center gap-1 border-l border-zinc-300 pl-2">
+          <div key={label} role="group" aria-label={label} className="flex flex-wrap items-center gap-1 border-zinc-300 not-first:border-l not-first:pl-2">
             <span className="px-1 text-xs font-medium tracking-wide text-zinc-400 uppercase">{label}</span>
             {ds.map(tab)}
           </div>
         ))}
-      </div>
+      </div>}
 
       {isPending && <p className="mt-6 text-sm text-zinc-400">Loading…</p>}
       {error && <p className="mt-6 text-sm text-red-600">{error.message}</p>}
