@@ -3,6 +3,7 @@ import { Activity, Building2 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { api } from './api';
 import { appGroups, appOf } from './apps';
+import TestAccount from './broker/TestAccount';
 import Clock from './Clock';
 import ProjectHeader from './ProjectHeader';
 import ThemeToggle from './ThemeToggle';
@@ -82,6 +83,7 @@ export default function Layout() {
               <Building2 className="size-4" />
             </Link>
           )}
+          <TestAccount />
           <ThemeToggle />
         </div>
       </header>
