@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { byVariant, type Grain, stats, type Stats } from '../metrics';
 import { hms, inr } from '../Performance';
 import { fmt, tone, useProject, useTrades } from '../projects';
-import { Crumbs, LiveReload, MissingProject, projectTrail } from '../shared';
+import { Crumbs, ExitCounts, LiveReload, MissingProject, projectTrail } from '../shared';
 
 // `per` names the unit the count rows average over; Trade wise shows plain totals.
 const grains: { value: Grain; label: string; per?: string }[] = [
@@ -61,6 +61,7 @@ export function Component() {
     { label: g.per ? ['Avg trades', `per ${g.per}`] : ['Total', 'trades'], cell: (s) => count(s.tradesPer) },
     { label: g.per ? ['Avg losing trades', `per ${g.per}`] : ['Losing', 'trades'], cell: (s) => <span className="text-red-600">{count(s.losingTradesPer)}</span> },
     { label: g.per ? ['Avg profitable trades', `per ${g.per}`] : ['Profitable', 'trades'], cell: (s) => <span className="text-emerald-600">{count(s.profitableTradesPer)}</span> },
+    { label: g.per ? ['Avg exits', `per ${g.per}`] : ['Exits', 'by type'], cell: (s) => <ExitCounts c={s.exits} fmtN={count} /> },
     ],
   ];
 

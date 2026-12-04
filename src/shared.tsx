@@ -206,3 +206,26 @@ export function MissingProject() {
   const { isPending, notFound } = useProject(id);
   return <Notice>{notFound || !isPending ? 'Project not found.' : 'Loading…'}</Notice>;
 }
+
+// Exit type (tp | sl | fe): light coloured text, no box. size: Tailwind text size for where it sits.
+const EXIT_TONE: Record<string, string> = { tp: 'text-emerald-500', sl: 'text-red-500' };
+export const ExitTag = ({ type, size = 'text-[8px] leading-[10px]', title = 'Exit type' }: { type: string | null | undefined; size?: string; title?: string }) =>
+  type ? <span title={title} className={`shrink-0 font-medium uppercase ${size} ${EXIT_TONE[type] ?? 'text-zinc-400'}`}>{type}</span> : null;
+
+// Exit counts, e.g. "12 TP · 8 SL · 1 FE"; TP, SL, then any other type. fmtN formats averaged counts.
+export function ExitCounts({ c, fmtN = String, size = 'text-xs' }: { c: Record<string, number>; fmtN?: (n: number) => string; size?: string }) {
+  const keys = Object.keys(c).sort((a, b) => ['tp', 'sl'].indexOf(b) - ['tp', 'sl'].indexOf(a) || a.localeCompare(b));
+  if (!keys.length) return <span className="text-zinc-400">—</span>;
+  return (
+    <span className="inline-flex flex-wrap items-baseline justify-center gap-x-1.5">
+      {keys.map((k, i) => (
+        <Fragment key={k}>
+          {i > 0 && <span className="text-zinc-300">·</span>}
+          <span className="whitespace-nowrap tabular-nums">
+            {fmtN(c[k])} <ExitTag type={k} size={size} />
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}

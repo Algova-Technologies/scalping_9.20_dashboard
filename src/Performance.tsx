@@ -2,6 +2,7 @@ import { ChartColumn, Clock, IndianRupee } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { addDays, days, isoWeek, monday, parse, sum, type Trade, weeks, ymd } from './metrics';
 import { fmt, tone } from './projects';
+import { ExitCounts, ExitTag } from './shared';
 
 // Tables for one variant's trades. All grouping maths lives in metrics.ts (tested).
 const show = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -141,6 +142,7 @@ export function WeeklyPerformance({ trades, onViewDaily, sort }: { trades: Trade
     { head: 'Investment (₹)', cell: (r) => inr(r.invested), cls: () => 'font-medium text-indigo-700' },
     { head: '% PnL', cell: (r) => fmt(r.pct), cls: (r) => `font-medium ${tone(r.pct)}` },
     { head: 'No. of Trades', cell: (r) => <Trades n={r.trades} /> },
+    { head: 'Exits', cell: (r) => <ExitCounts c={r.exits} /> },
     { head: 'Avg Time Duration', cell: (r) => <Duration s={r.avgSec} /> },
     {
       head: 'Actions',
@@ -174,6 +176,7 @@ export function DailyPerformance({ trades, weekKey, onViewTrades, sort }: { trad
     { head: 'Exit Qty', cell: (r) => r.exitQty, cls: () => 'font-medium text-fuchsia-600' },
     { head: 'Total PnL (₹)', cell: (r) => inr(r.pnl), cls: (r) => `font-medium ${tone(r.pnl)}` },
     { head: '% PnL', cell: (r) => fmt(pct(r)), cls: (r) => `font-medium ${tone(pct(r))}` },
+    { head: 'Exits', cell: (r) => <ExitCounts c={r.exits} /> },
     { head: 'Avg Time Duration', cell: (r) => <Duration s={r.avgSec} /> },
     {
       head: 'Actions',
@@ -215,6 +218,7 @@ export function TradesPerformance({ trades: all, day, sort }: { trades: Trade[];
     { head: 'Exit Strike', cell: (t) => t.strike },
     { head: 'Exit Qty', cell: (t) => t.exitQty, cls: () => 'font-medium text-fuchsia-600' },
     { head: 'Exit Price', cell: (t) => inr(t.exitPrice), cls: () => 'font-semibold' },
+    { head: 'Exit Type', cell: (t) => (t.exitType ? <ExitTag type={t.exitType} size="text-xs" /> : '—') },
     { head: 'Total PnL (₹)', cell: (t) => inr(tPnl(t)), cls: (t) => `font-medium ${tone(tPnl(t))}` },
     { head: '% PnL', cell: (t) => fmt(pct(t)), cls: (t) => `font-medium ${tone(pct(t))}` },
     { head: 'Avg Time Duration', cell: (t) => <Duration s={t.durSec} /> },

@@ -12,6 +12,7 @@ export type VariantToday = {
   today_invested: number;
   today_pct: number;
   today_trades: number;
+  exit_type: string | null; // latest exit today: tp | sl | fe
 };
 export type Project = {
   id: string; // <projects.code>@<database>, e.g. BANKNIFTY@scalping_9.20_no_delta_multi_variant_dryrun; also used in URLs

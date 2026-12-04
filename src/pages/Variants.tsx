@@ -1,6 +1,6 @@
 import { useParams, useSearchParams } from 'react-router';
 import { useProject, useTrades } from '../projects';
-import { Crumbs, LiveReload, MissingProject, projectTrail, useSort } from '../shared';
+import { Crumbs, ExitTag, LiveReload, MissingProject, projectTrail, useSort } from '../shared';
 import { DailyPerformance, dayLabel, TradesPerformance, WeeklyPerformance, weekLabel } from '../Performance';
 import { projectUrl } from '@/apps';
 
@@ -34,7 +34,7 @@ export function Component() {
 
   return (
     <>
-      <div role="tablist" className="-mx-4 -mt-4 flex flex-wrap border-b border-zinc-200 bg-white px-4 sm:-mx-6 sm:-mt-6 sm:px-6">
+      <div role="tablist" className="-mx-4 -mt-4 flex flex-wrap gap-1.5 border-b border-zinc-200 bg-white px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6">
         {p.variants.map((v) => {
           const on = v.id === active?.id;
           return (
@@ -43,13 +43,13 @@ export function Component() {
               role="tab"
               aria-selected={on}
               onClick={() => setParams({ variant: String(v.id) }, { replace: true })}
-              className={`relative -mb-px flex-1 border-b-4 px-1.5 py-3 not-first:before:absolute not-first:before:top-1/4 not-first:before:left-0 not-first:before:h-1/2 not-first:before:w-px not-first:before:bg-zinc-200 text-sm whitespace-nowrap ${
+              className={`inline-flex min-w-16 items-center justify-center gap-1 rounded-md border px-2.5 py-1 text-sm whitespace-nowrap tabular-nums transition-colors ${
                 on
-                  ? 'border-blue-600 bg-blue-50/60 font-bold text-zinc-900'
-                  : 'border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-900'
+                  ? 'border-blue-600 bg-blue-50 font-semibold text-blue-700'
+                  : 'border-zinc-200 text-zinc-600 hover:border-zinc-400 hover:text-zinc-900'
               }`}
             >
-              {v.name}
+              {v.name} <ExitTag type={v.exit_type} title="Latest exit today" />
             </button>
           );
         })}

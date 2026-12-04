@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { byVariant, stats, type Stats } from '../metrics';
 import { hms, inr } from '../Performance';
 import { fmt, sessionLabel, tone, useProject, useTrades } from '../projects';
-import { Crumbs, projectTrail, LiveReload, Notice, MissingProject, useSort } from '../shared';
+import { Crumbs, ExitCounts, ExitTag, projectTrail, LiveReload, Notice, MissingProject, useSort } from '../shared';
 import { projectUrl } from '@/apps';
 
 // Project home: a summary row for the whole project, then one overview card per variant
@@ -108,6 +108,7 @@ export function Component() {
             key={v.id}
             to={`${projectUrl(p.id)}/variants?variant=${v.id}`}
             name={v.name}
+            exit={v.exit_type}
             active={v.is_active}
             today={v.today_pct}
             day={day === 'Today' ? 'today' : day}
@@ -130,7 +131,7 @@ const Metric = ({ icon, label, right, children }: { icon: ReactNode; label: stri
   </div>
 );
 
-function VariantCard({ to, name, active, today, day, s }: { to: string; name: string; active: boolean; today: number; day: string; s?: Stats }) {
+function VariantCard({ to, name, exit, active, today, day, s }: { to: string; name: string; exit: string | null; active: boolean; today: number; day: string; s?: Stats }) {
   if (!s) return <div className="animate-pulse rounded-xl border border-zinc-200 bg-white p-4 shadow-sm" aria-busy="true" />;
   const total = s.totalPnl;
   const winRate = s.total ? (s.profitable / s.total) * 100 : 0;
@@ -140,6 +141,7 @@ function VariantCard({ to, name, active, today, day, s }: { to: string; name: st
     <Link to={to} title="View performance" className="group flex flex-col justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-zinc-400 hover:shadow">
       <div className="flex items-center gap-3">
         <h3 className="min-w-0 truncate text-base font-semibold">{name}</h3>
+        <ExitTag type={exit} size="text-[10px]" title={`Latest exit ${day}`} />
         {!active && <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 uppercase">Disabled</span>}
         <span
           className={`ml-auto shrink-0 rounded px-2 py-0.5 text-xs font-semibold tabular-nums ${
@@ -170,7 +172,7 @@ function VariantCard({ to, name, active, today, day, s }: { to: string; name: st
 
       <div>
         <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-          <ChartColumn className={ic} /> {s.total} trades
+          <ChartColumn className={ic} /> {s.total} trades · <ExitCounts c={s.exits} size="text-[10px]" />
           <span className="ml-auto">
             <span className="font-medium text-emerald-600">{s.profitable} won</span> ·{' '}
             <span className="font-medium text-red-600">{s.losing} lost</span> · {winRate.toFixed(0)}% win rate

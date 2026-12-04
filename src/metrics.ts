@@ -36,6 +36,7 @@ export type Trade = {
   exitPrice: number;
   pnl: number;
   invested: number;
+  exitType: string | null; // tp | sl | fe
 };
 
 // Naive timestamp → ms on the local wall clock. Avoids Date's parsing of 6-digit fractions.
@@ -66,6 +67,7 @@ export function fromApi(t: ApiTrade): Trade {
     exitPrice: t.exit_price,
     pnl: t.pnl,
     invested: t.invested,
+    exitType: t.exit_type,
   };
 }
 
@@ -83,6 +85,19 @@ export function isoWeek(d: Date) {
 export const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
 export const pct = (pnl: number, invested: number) => (invested ? (pnl / invested) * 100 : 0);
 
+// How trades exited, counted by exit type (tp | sl | fe; trades without one are skipped).
+export type Exits = Record<string, number>;
+export const exits = (ts: { exitType: string | null }[]): Exits => {
+  const c: Exits = {};
+  for (const t of ts) if (t.exitType) c[t.exitType] = (c[t.exitType] ?? 0) + 1;
+  return c;
+};
+const addExits = (xs: Exits[]): Exits => {
+  const c: Exits = {};
+  for (const x of xs) for (const [k, n] of Object.entries(x)) c[k] = (c[k] ?? 0) + n;
+  return c;
+};
+
 // ---- grouping: trades → days → weeks, so every level agrees ----
 export function days(trades: Trade[]) {
   const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date) || a.entrySec - b.entrySec);
@@ -96,6 +111,7 @@ export function days(trades: Trade[]) {
     pnl: sum(ts, (t) => t.pnl),
     invested: sum(ts, (t) => t.invested),
     avgSec: sum(ts, (t) => t.durSec) / ts.length,
+    exits: exits(ts),
   }));
 }
 
@@ -117,6 +133,7 @@ export function weeks(trades: Trade[]) {
         pct: pct(pnl, invested),
         trades: n,
         avgSec: sum(ds, (d) => d.avgSec * d.trades) / n,
+        exits: addExits(ds.map((d) => d.exits)),
       };
     })
     .reverse(); // newest first
@@ -156,6 +173,7 @@ export function stats(trades: Trade[], grain: Grain) {
     tradesPer: trades.length / per,
     profitableTradesPer: trades.filter((t) => t.pnl > 0).length / per,
     losingTradesPer: trades.filter((t) => t.pnl < 0).length / per,
+    exits: Object.fromEntries(Object.entries(exits(trades)).map(([k, n]) => [k, n / per])) as Exits,
   };
 }
 export type Stats = ReturnType<typeof stats>;

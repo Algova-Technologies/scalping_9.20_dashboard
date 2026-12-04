@@ -1,7 +1,7 @@
 import { Database, UserCog } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { dbShort, fmt, isDryrun, sessionLabel, tone, type Project, useDatabases, useProjects } from '../projects';
-import { LiveReload, useSort } from '../shared';
+import { ExitTag, LiveReload, useSort } from '../shared';
 import type { Sort } from '../Performance';
 import { appOf, projectUrl } from '@/apps';
 
@@ -31,7 +31,7 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
   return (
     <Link
       to={`${projectUrl(p.id)}`}
-      className={`@container block rounded-lg border-2 ${color.border} bg-white p-5 transition hover:shadow-md`}
+      className={`@container block rounded-lg border-2 ${color.border} bg-white px-4 py-3 transition hover:shadow-md`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
@@ -57,7 +57,7 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
         <span className="shrink-0 text-xs font-medium tracking-wide text-zinc-400 uppercase">Today</span>
       </div>
 
-      <p className="mt-4 flex items-center gap-1.5 text-xs font-medium text-zinc-700" title="Admin">
+      <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-zinc-700" title="Admin">
         <UserCog aria-label="Admin" className="size-3.5 shrink-0 text-zinc-400" />
         <span className="truncate">{p.admin ?? '—'}</span>
         <span className="ml-auto flex min-w-0 items-center gap-1.5 font-normal text-zinc-400" title="Database">
@@ -65,14 +65,17 @@ function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sor
           <span className="truncate">{p.database}</span>
         </span>
       </p>
-      <dl className="relative mt-3 -mx-3 grid grid-cols-2 gap-y-3 text-sm @sm:grid-cols-3 @lg:grid-cols-4">
+      <dl className="relative mt-2 -mx-3 grid grid-cols-2 gap-y-1 text-sm @sm:grid-cols-3 @lg:grid-cols-4">
         {vs.map((v) => (
           <div
             key={v.id}
             className="flex min-w-0 items-baseline justify-between gap-2 px-3"
           >
-            <dt className={`truncate ${v.is_active ? 'text-zinc-600' : 'text-zinc-400 line-through'}`} title={v.is_active ? undefined : 'Disabled'}>
-              {v.name}
+            <dt className="flex min-w-0 items-baseline gap-1.5">
+              <span className={`truncate ${v.is_active ? 'text-zinc-600' : 'text-zinc-400 line-through'}`} title={v.is_active ? undefined : 'Disabled'}>
+                {v.name}
+              </span>
+              {isToday && <ExitTag type={v.exit_type} title="Latest exit today" />}
             </dt>
             <dd className={`font-medium tabular-nums ${pct(v) === null ? 'text-zinc-400' : tone(v.today_pct)}`}>{pct(v) === null ? '—' : fmt(v.today_pct)}</dd>
           </div>
@@ -153,7 +156,7 @@ export function Component() {
       ) : (
         data?.length === 0 && <p className="mt-6 text-sm text-zinc-500">No trading projects found.</p>
       )}
-      <div className="mt-6 grid gap-4 min-[1024px]:grid-cols-2 min-[1360px]:grid-cols-3">
+      <div className="mt-4 grid gap-3 min-[1024px]:grid-cols-2 min-[1360px]:grid-cols-3">
         {data?.map((p) => (
           <ProjectCard key={p.id} p={p} color={colorOf(p.database)} sort={sort} />
         ))}

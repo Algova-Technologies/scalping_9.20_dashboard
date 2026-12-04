@@ -1,6 +1,6 @@
 // Run: npm test
 import assert from 'node:assert/strict';
-import { type ApiTrade, byVariant, days, fromApi, stats, wallMs, weeks } from './metrics';
+import { type ApiTrade, byVariant, days, exits, fromApi, stats, wallMs, weeks } from './metrics';
 
 const base: ApiTrade = {
   id: 1, variant_id: 1, user_id: 1, symbol: 'BANKNIFTY23NOV2661600PE', option_type: 'PE', strike: '61600',
@@ -88,4 +88,10 @@ assert.deepEqual(stats(groups.get(99) ?? [], 'trade'), stats([], 'trade')); // u
 
 const empty = stats([], 'trade');
 assert.deepEqual([empty.total, empty.avgPnl, empty.avgSec], [0, 0, 0]);
+// Exit types: counted per day, summed per week, averaged per unit in stats; untyped trades skipped.
+const ex = [mk({ id: 11 }), mk({ id: 12, exit_type: 'sl' }), mk({ id: 13, exit_type: null }), mk({ id: 14, exit_at: '2026-11-13T09:30:00' })];
+assert.deepEqual(exits(ex), { tp: 2, sl: 1 });
+assert.deepEqual(days(ex).map((d) => d.exits), [{ tp: 1, sl: 1 }, { tp: 1 }]);
+assert.deepEqual(weeks(ex)[0].exits, { tp: 2, sl: 1 });
+assert.deepEqual(stats(ex, 'daily').exits, { tp: 1, sl: 0.5 });
 console.log('metrics ok');

@@ -49,6 +49,7 @@ export function Component() {
         ['Net PnL', inr(b.trade.pnl)],
         ['Return', fmt(b.pct)],
         ['Index', b.project_name],
+        ['Exit type', (b.trade.exit_type ?? '—').toUpperCase()],
         ['Quantity', String(b.trade.qty)],
         ['Trade duration', dur(t.durSec)],
         ['Entry price', inr(b.trade.entry_price)],
@@ -102,7 +103,7 @@ export function Component() {
               {rows.map(([k, v]) => (
                 <tr key={k} className="border-t border-zinc-100">
                   <th scope="row" className="px-5 py-2.5 text-left font-normal whitespace-nowrap text-zinc-500">{k}</th>
-                  <td className={`px-5 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums ${k === 'Net PnL' ? tone(b.trade.pnl) : k === 'Return' ? tone(b.pct) : ''}`}>{v}</td>
+                  <td className={`px-5 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums ${k === 'Net PnL' ? tone(b.trade.pnl) : k === 'Return' ? tone(b.pct) : k === 'Exit type' ? (b.trade.exit_type === 'tp' ? 'text-emerald-600' : b.trade.exit_type === 'sl' ? 'text-red-600' : '') : ''}`}>{v}</td>
                 </tr>
               ))}
             </tbody>
