@@ -58,6 +58,7 @@ html.dark {
   --color-fuchsia-100: color-mix(in oklab, --theme(--color-fuchsia-500 inline) 38%, #383a40);
   --color-fuchsia-600: --theme(--color-fuchsia-400 inline);
   --color-fuchsia-700: --theme(--color-fuchsia-300 inline);
+  --color-purple-600: --theme(--color-purple-400 inline);
   --color-violet-50: color-mix(in oklab, --theme(--color-violet-500 inline) 22%, #383a40);
   --color-violet-100: color-mix(in oklab, --theme(--color-violet-500 inline) 38%, #383a40);
   --color-violet-600: --theme(--color-violet-400 inline);

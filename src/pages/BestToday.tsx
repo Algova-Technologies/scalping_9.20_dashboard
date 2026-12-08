@@ -65,8 +65,12 @@ export function Component() {
       <section className={`mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm ${full ? 'max-sm:min-h-full max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:shadow-none' : ''}`}>
         <div className="bg-emerald-50 px-5 pt-3 pb-5 text-center">
           <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
-              <img src={logo} alt="" className="size-8" /> Algova
+            <div className="flex items-center gap-3 text-left">
+              <img src={logo} alt="" className="size-12" />
+              <div className="leading-tight">
+                <div className="text-2xl font-bold text-zinc-900">Algova<span className="text-[22px] font-medium">.in</span></div>
+                <div className="text-xs font-medium text-purple-600">Connect. Invest. Relax.</div>
+              </div>
             </div>
             <button type="button" onClick={toggle} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'} className="rounded-md p-1.5 text-zinc-500 hover:bg-emerald-100 hover:text-zinc-900">
               {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
