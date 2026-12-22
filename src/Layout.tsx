@@ -41,14 +41,14 @@ export default function Layout() {
       <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 md:grid md:grid-cols-[1fr_auto_1fr] border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
         <div className="flex items-center gap-2 sm:gap-6">
           <div className="flex items-center gap-2 font-semibold">
-            <Activity className="size-5" /> Algova
+            <Activity className="size-5 text-emerald-600" /> Algova
           </div>
           <nav className="flex gap-1 text-sm">
             <NavLink
               to={app.root}
               end
               className={({ isActive }) =>
-                `rounded-md px-2 py-1.5 sm:px-3 ${isActive ? 'bg-zinc-100 font-medium' : 'text-zinc-500 hover:text-zinc-900'}`
+                `rounded-md px-2 py-1.5 sm:px-3 ${isActive ? 'bg-emerald-50 font-medium text-emerald-700' : 'text-zinc-500 hover:text-zinc-900'}`
               }
             >
               Dashboard
@@ -88,7 +88,7 @@ export default function Layout() {
                   aria-checked={!global && a.id === app.id}
                   onClick={() => navigate(a.root)}
                   className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition sm:px-3 sm:text-sm ${
-                    !global && a.id === app.id ? 'bg-white font-medium text-zinc-900 shadow-xs ring-1 ring-zinc-200' : 'text-zinc-600 hover:bg-white hover:text-zinc-900'
+                    !global && a.id === app.id ? 'bg-emerald-50 font-medium text-emerald-700 shadow-xs ring-1 ring-emerald-500/40' : 'text-zinc-600 hover:bg-white hover:text-zinc-900'
                   }`}
                 >
                   {a.id.endsWith('-live') && <span aria-label="Live" className="size-2 animate-pulse rounded-full bg-emerald-500" />}
