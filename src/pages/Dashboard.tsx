@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { dbShort, fmt, isDryrun, sessionLabel, tone, type Project, useDatabases, useProjects } from '../projects';
 import { ExitTag, LiveReload, useSort } from '../shared';
 import type { Sort } from '../Performance';
+import { appLabel, dashboardCsv, fileName, todayIst } from '../csv';
 import { appOf, projectUrl } from '@/apps';
 
 // One colour per database so cards show where they come from. Dry-run databases get warm "not real money"
@@ -23,11 +24,16 @@ const DRYRUN_COLORS = [
 ];
 type DbColor = (typeof LIVE_COLORS)[number];
 
+// Today's trades only (user decision): a variant with none today shows a dash, never an older session's result.
+const tradedToday = (p: Project) => sessionLabel(p.session_date) === 'Today';
+const pctToday = (p: Project, v: Project['variants'][number]) => (tradedToday(p) && v.today_trades ? v.today_pct : null);
+const sorted = (p: Project, sort: Sort) =>
+  sort ? [...p.variants].sort((a, b) => ((pctToday(p, a) ?? 0) - (pctToday(p, b) ?? 0)) * (sort === 'asc' ? 1 : -1)) : p.variants;
+
 function ProjectCard({ p, color, sort }: { p: Project; color: DbColor; sort: Sort }) {
-  // Today's trades only (user decision): a variant with none today shows a dash, never an older session's result.
-  const isToday = sessionLabel(p.session_date) === 'Today';
-  const pct = (v: Project['variants'][number]) => (isToday && v.today_trades ? v.today_pct : null);
-  const vs = sort ? [...p.variants].sort((a, b) => ((pct(a) ?? 0) - (pct(b) ?? 0)) * (sort === 'asc' ? 1 : -1)) : p.variants;
+  const isToday = tradedToday(p);
+  const pct = (v: Project['variants'][number]) => pctToday(p, v);
+  const vs = sorted(p, sort);
   return (
     <Link
       to={`${projectUrl(p.id)}`}
@@ -131,12 +137,21 @@ export function Component() {
       </button>
     );
   };
+  const csv = data?.length
+    ? () => ({
+        name: fileName(database && appLabel(database), 'Dashboard', todayIst()),
+        text: dashboardCsv(
+          data.flatMap((p) => (p.variants.length ? sorted(p, sort) : [null]).map((v) => ({ p, v, isToday: tradedToday(p) }))),
+          todayIst(),
+        ),
+      })
+    : null;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{app.name}</h1>
         <div className="ml-auto">{sortBtn}</div>
-        <LiveReload isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} />
+        <LiveReload isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} csv={csv} />
       </div>
       {groups.length > 0 && <div role="radiogroup" aria-label="Database" className="mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
         {groups.map(([label, ds]) => (

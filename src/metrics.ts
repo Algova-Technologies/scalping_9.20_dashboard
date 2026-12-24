@@ -24,17 +24,22 @@ export type ApiTrade = {
 export type Trade = {
   id: string;
   variantId: number | null;
+  userId: number;
   date: string; // YYYY-MM-DD: exit day, or entry day if not exited (matches the backend's "today")
   symbol: string;
   type: string;
   strike: string;
   qty: number;
   exitQty: number;
+  entryAt: string | null; // as the API sends them: naive IST
+  exitAt: string | null;
   entrySec: number; // seconds since midnight
+  exitSec: number | null; // null: not exited
   durSec: number;
   entryPrice: number;
   exitPrice: number;
   pnl: number;
+  charges: number;
   invested: number;
   exitType: string | null; // tp | sl | fe
 };
@@ -51,21 +56,29 @@ export function fromApi(t: ApiTrade): Trade {
   const entry = wallMs(t.entry_at);
   const exit = wallMs(t.exit_at);
   const when = t.exit_at ?? t.entry_at ?? '';
-  const [h, mi, se] = (t.entry_at ?? '').slice(11, 19).split(':').map(Number);
+  const secs = (s: string | null) => {
+    const [h, mi, se] = (s ?? '').slice(11, 19).split(':').map(Number);
+    return (h || 0) * 3600 + (mi || 0) * 60 + (se || 0);
+  };
   return {
     id: String(t.id),
     variantId: t.variant_id,
+    userId: t.user_id,
     date: when.slice(0, 10),
     symbol: t.symbol ?? '',
     type: t.option_type ?? '',
     strike: t.strike ?? '',
     qty: t.qty,
     exitQty: t.exit_qty,
-    entrySec: (h || 0) * 3600 + (mi || 0) * 60 + (se || 0),
+    entryAt: t.entry_at,
+    exitAt: t.exit_at,
+    entrySec: secs(t.entry_at),
+    exitSec: t.exit_at ? secs(t.exit_at) : null,
     durSec: entry !== null && exit !== null && exit >= entry ? (exit - entry) / 1000 : 0,
     entryPrice: t.entry_price,
     exitPrice: t.exit_price,
     pnl: t.pnl,
+    charges: t.charges,
     invested: t.invested,
     exitType: t.exit_type,
   };
@@ -138,6 +151,15 @@ export function weeks(trades: Trade[]) {
     })
     .reverse(); // newest first
 }
+
+// ---- what the performance tables list (screen and CSV export alike) ----
+export type Sort = 'asc' | 'desc' | null;
+/** By PnL; null keeps the natural order. */
+export const byPnl = <T extends { pnl: number }>(rows: T[], sort: Sort) =>
+  sort ? [...rows].sort((a, b) => (sort === 'asc' ? a.pnl - b.pnl : b.pnl - a.pnl)) : rows;
+export const daysOfWeek = (trades: Trade[], weekKey: string) =>
+  days(trades).filter((d) => ymd(monday(parse(d.date))) === weekKey).reverse(); // newest first
+export const tradesOfDay = (trades: Trade[], day: string) => trades.filter((t) => t.date === day).sort((a, b) => a.entrySec - b.entrySec);
 
 // Group once by variant, so a screen with N variants makes one pass over the trades
 // instead of N filtering passes.

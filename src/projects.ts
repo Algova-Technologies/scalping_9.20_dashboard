@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, isNotFound, LIVE_MS } from './api';
+import type { Candle, Candles } from './candles';
 import { type ApiTrade, fromApi } from './metrics';
 import { useUserFilter } from './userFilter';
 
@@ -72,7 +73,7 @@ export const useDatabases = (engine: string) =>
 // `notFound` short-circuits: once the users call has 404'd we know the project is missing,
 // so the summary never has to ask again, and the screen can say so instead of spinning.
 export function useProject(id: string | undefined) {
-  const { user, ready, notFound } = useUserFilter(id);
+  const { user, users, ready, notFound } = useUserFilter(id);
   // Feeds the header's live open-positions badge on every project screen.
   const q = useProjects(user, ready && !!id && !notFound, id);
   return {
@@ -80,6 +81,8 @@ export function useProject(id: string | undefined) {
     isPending: !notFound && (!ready || q.isPending),
     error: q.error,
     user,
+    // for file names: which user the numbers are for, only where there is more than one
+    userName: users.length > 1 ? users.find((u) => u.user_id === user)?.first_name : undefined,
     notFound: notFound || isNotFound(q.error),
     isFetching: q.isFetching,
     dataUpdatedAt: q.dataUpdatedAt,
@@ -103,6 +106,17 @@ export function useTrades(project: string | undefined, variant?: number) {
     enabled: !!project && ready && !notFound,
   });
 }
+
+// The project's 09:15 and 09:20 index candles by day. They change twice a day (09:20 and 15:35), so every 5s is live enough.
+export const byDate = (rows: Candle[]): Candles => new Map(rows.map((c) => [c.trade_date, c]));
+export const useCandles = (project: string | undefined) =>
+  useQuery({
+    queryKey: ['signal_candles', project],
+    queryFn: () => api<Candle[]>(`/api/projects/${encodeURIComponent(project!)}/signal_candles`),
+    select: byDate,
+    refetchInterval: (q) => (isNotFound(q.state.error) ? false : 5 * LIVE_MS),
+    enabled: !!project,
+  });
 
 export const fmt = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 export const tone = (n: number) => (n > 0 ? 'text-emerald-600' : n < 0 ? 'text-red-600' : 'text-zinc-400');

@@ -1,5 +1,7 @@
 import { useParams, useSearchParams } from 'react-router';
-import { useProject, useTrades } from '../projects';
+import { appLabel, dailyCsv, fileName, todayIst, tradesCsv, weeklyCsv } from '../csv';
+import { addDays, byPnl, daysOfWeek, parse, tradesOfDay, weeks, ymd } from '../metrics';
+import { useCandles, useProject, useTrades } from '../projects';
 import { Crumbs, ExitTag, LiveReload, MissingProject, projectTrail, useSort } from '../shared';
 import { DailyPerformance, dayLabel, TradesPerformance, WeeklyPerformance, weekLabel } from '../Performance';
 import { projectUrl } from '@/apps';
@@ -9,12 +11,13 @@ import { projectUrl } from '@/apps';
 export function Component() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const { project: p } = useProject(id);
+  const { project: p, userName } = useProject(id);
   // drilling down or switching tabs rebuilds the params, so each screen starts unsorted.
   const { sort, button: sortBtn } = useSort('PnL');
   // Active variant lives in the URL (?variant=<id>) so reload/share keeps it; defaults to the first.
   const active = p?.variants.find((v) => String(v.id) === params.get('variant')) ?? p?.variants[0];
   const trades = useTrades(id, active?.id);
+  const candles = useCandles(id).data;
 
   if (!p) return <MissingProject />;
 
@@ -24,6 +27,16 @@ export function Component() {
   const week = isDate(params.get('week'));
   const day = week && isDate(params.get('day'));
   const base = active ? `${projectUrl(p.id)}/variants?variant=${active.id}` : '';
+
+  // The table on screen, in its order.
+  const csv = () => {
+    const ts = trades.data!;
+    // A single-variant app has nothing to tell apart, so its variant stays out of the name.
+    const name = (what: string, date: string) => fileName(appLabel(p.database), p.name, !p.single && active!.name, what, userName, date);
+    if (day) return { name: name('Trades', day), text: tradesCsv(active!.name, byPnl(tradesOfDay(ts, day), sort), candles) };
+    if (week) return { name: name('Daily', `${week}-to-${ymd(addDays(parse(week), 4))}`), text: dailyCsv(active!.name, byPnl(daysOfWeek(ts, week), sort)) };
+    return { name: name('Weekly', todayIst()), text: weeklyCsv(active!.name, byPnl(weeks(ts), sort), weekLabel) };
+  };
 
   // Breadcrumb tail: every level but the last is a link back up.
   const levels = [
@@ -63,7 +76,7 @@ export function Component() {
               right={
                 <div className="flex items-center gap-3">
                   {sortBtn}
-                  <LiveReload isFetching={trades.isFetching} dataUpdatedAt={trades.dataUpdatedAt} onReload={() => trades.refetch()} />
+                  <LiveReload isFetching={trades.isFetching} dataUpdatedAt={trades.dataUpdatedAt} onReload={() => trades.refetch()} csv={trades.data?.length ? csv : null} />
                 </div>
               }
             />
@@ -72,7 +85,7 @@ export function Component() {
                 {trades.error ? <span className="text-red-600">{trades.error.message}</span> : 'Loading…'}
               </p>
             ) : day ? (
-              <TradesPerformance key={active.id + day} trades={trades.data} day={day} sort={sort} />
+              <TradesPerformance key={active.id + day} trades={trades.data} candles={candles} day={day} sort={sort} />
             ) : week ? (
               <DailyPerformance
                 key={active.id + week}

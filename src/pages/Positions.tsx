@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
+import { appLabel, type Csv, datePart, fileName, hms, num2, timePart, toCsv, todayIst, variantLabel } from '../csv';
 import { clock } from '../Performance';
 import { wallMs } from '../metrics';
 import { useProject } from '../projects';
@@ -58,19 +59,43 @@ function Elapsed({ since }: { since: number }) {
   return <>{`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`}</>;
 }
 
-function Reload({ id, user, ready }: { id: string; user: number | undefined; ready: boolean }) {
+// Duration is as of the click, like the ticking cell.
+const positionsCsv = (rows: Position[]) => {
+  const now = Date.now();
+  return toCsv<Position>(
+    [
+      ['Variant', (r) => (r.variant_name ? variantLabel(r.variant_name) : r.variant_id ? `#${r.variant_id} (deleted)` : '')],
+      ['User', (r) => r.user_name || `#${r.user_id}`],
+      ['Symbol', (r) => r.symbol],
+      ['Option Type', (r) => r.option_type],
+      ['Strike', (r) => r.strike],
+      ['Transaction Type', (r) => r.side],
+      ['Entry Date', (r) => datePart(r.entry_at)],
+      ['Entry Time', (r) => timePart(r.entry_at)],
+      ['Entry Price (₹)', (r) => num2(r.price)],
+      ['Qty', (r) => r.qty],
+      ['Lots', (r) => +(r.qty / r.lot_size).toFixed(2)],
+      ['Live Duration', (r) => (wallMs(r.entry_at) === null ? '' : hms(Math.max(0, Math.floor((now - wallMs(r.entry_at)!) / 1000))))],
+    ],
+    rows,
+  );
+};
+
+function Reload({ id, user, ready, csv }: { id: string; user: number | undefined; ready: boolean; csv: (() => Csv) | null }) {
   const { isFetching, dataUpdatedAt, refetch } = usePositions(id, user, ready);
-  return <LiveReload className="ml-auto" isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} />;
+  return <LiveReload className="ml-auto" isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} csv={csv} />;
 }
 
 export function Component() {
   const { id = '' } = useParams();
-  const { project: p } = useProject(id);
+  const { project: p, userName } = useProject(id);
   const { user, ready, notFound } = useUserFilter(id);
   const { data, error } = usePositions(id, user, ready && !notFound);
 
   if (!p) return <MissingProject />;
 
+  // An empty list still exports (headers only): no open positions is a result too.
+  const csv = data ? () => ({ name: fileName(appLabel(p.database), p.name, 'Open-Positions', userName, todayIst()), text: positionsCsv(data) }) : null;
   const qty = data ? data.reduce((a, r) => a + r.qty, 0) : 0;
   const lots = data ? data.reduce((a, r) => a + r.qty / r.lot_size, 0) : 0;
   const cards = data && [
@@ -82,7 +107,7 @@ export function Component() {
 
   return (
     <>
-      <Crumbs items={[...projectTrail(p), { label: 'Open Positions' }]} right={<Reload id={id} user={user} ready={ready && !notFound} />} />
+      <Crumbs items={[...projectTrail(p), { label: 'Open Positions' }]} right={<Reload id={id} user={user} ready={ready && !notFound} csv={csv} />} />
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="mb-4 text-base font-semibold">Open positions · {p.name}</h2>

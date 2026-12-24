@@ -2,6 +2,7 @@ import { ArrowUpRight, ChartColumn, Clock, IndianRupee, Wallet } from 'lucide-re
 import { useMemo, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { byVariant, stats, type Stats } from '../metrics';
+import { appLabel, fileName, projectCsv } from '../csv';
 import { hms, inr } from '../Performance';
 import { fmt, sessionLabel, tone, useProject, useTrades } from '../projects';
 import { Crumbs, ExitCounts, ExitTag, projectTrail, LiveReload, Notice, MissingProject, useSort } from '../shared';
@@ -12,7 +13,7 @@ import { projectUrl } from '@/apps';
 export function Component() {
   const { id } = useParams();
   const { sort, button: sortBtn } = useSort('today %');
-  const { project: p, isFetching, dataUpdatedAt, refetch } = useProject(id);
+  const { project: p, userName, isFetching, dataUpdatedAt, refetch } = useProject(id);
   const trades = useTrades(id);
   // Grouped and summarised once per trades/variants change, not on every header poll.
   // Declared before the early return so the hook order stays fixed.
@@ -24,6 +25,7 @@ export function Component() {
   if (!p) return <MissingProject />;
 
   const vs = p.variants;
+  const shown = sort ? [...vs].sort((a, b) => (a.today_pct - b.today_pct) * (sort === 'asc' ? 1 : -1)) : vs;
   // Dot blinks on each summary refresh (every second); Reload also refetches the trades behind the variant cards.
   const live = (
     <LiveReload
@@ -33,6 +35,14 @@ export function Component() {
         refetch();
         trades.refetch();
       }}
+      csv={
+        perVariant && shown.length
+          ? () => ({
+              name: fileName(appLabel(p.database), p.name, 'Overview', userName, p.session_date),
+              text: projectCsv(shown.map((v) => ({ v, s: perVariant.get(v.id)! })), p.session_date),
+            })
+          : null
+      }
     />
   );
   const crumbs = (
@@ -102,8 +112,7 @@ export function Component() {
       {/* Rows share the leftover height only when there are enough cards to fill it (2+ rows); fewer cards keep
           their natural height instead of stretching into a tall, mostly empty card. */}
       <div className={`mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${vs.length > 3 ? 'md:flex-1 md:auto-rows-[minmax(min-content,1fr)]' : 'content-start'}`}>
-        {(sort ? [...vs].sort((a, b) => (a.today_pct - b.today_pct) * (sort === 'asc' ? 1 : -1)) : vs
-        ).map((v) => (
+        {shown.map((v) => (
           <VariantCard
             key={v.id}
             to={`${projectUrl(p.id)}/variants?variant=${v.id}`}

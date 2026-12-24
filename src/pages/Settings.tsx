@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { type Project, useProject } from '../projects';
 import { AUTO_KEYS, blankSettings, fieldsFor, OPTIONAL_KEYS, type SettingKey, type Settings, validateSettings } from '../settingsForm';
-import { btn, card, CardHeader, Crumbs, projectTrail, dbApi, Notice, MissingProject } from '../shared';
+import { appLabel, fileName, toCsv, todayIst } from '../csv';
+import { btn, card, CardHeader, Crumbs, ExportCsv, projectTrail, dbApi, Notice, MissingProject } from '../shared';
 import { projectUrl } from '@/apps';
 
 // fields: the settings this project's engine has (no_delta: base_price, with_delta: delta_max_age; a single-variant
@@ -98,6 +99,11 @@ function SettingsForm({ p, resp, editing }: { p: Project; resp: Resp; editing: b
     );
   }
 
+  const csv = () => ({
+    name: fileName(appLabel(p.database), p.name, 'Settings', todayIst()),
+    text: toCsv<(typeof fields)[number]>([['Setting', (f) => f.label], ['Value', (f) => form[f.key]]], [...fields]),
+  });
+
   // One labelled input; PAIRS put two of these in one grid cell.
   const one = (f: (typeof fields)[number]) => {
     const err = editing && submitted ? errors[f.key] : undefined;
@@ -154,7 +160,7 @@ function SettingsForm({ p, resp, editing }: { p: Project; resp: Resp; editing: b
 
   return (
     <>
-      <Crumbs items={trail} />
+      <Crumbs items={trail} right={editing ? undefined : <ExportCsv csv={csv} />} />
       <form
         noValidate
         className={card}

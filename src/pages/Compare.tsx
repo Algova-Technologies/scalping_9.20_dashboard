@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { byVariant, type Grain, stats, type Stats } from '../metrics';
+import { appLabel, compareCsv, fileName, todayIst } from '../csv';
 import { hms, inr } from '../Performance';
 import { fmt, tone, useProject, useTrades } from '../projects';
 import { Crumbs, ExitCounts, LiveReload, MissingProject, projectTrail } from '../shared';
@@ -26,7 +27,7 @@ type S = Stats;
 export function Component() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const { project: p } = useProject(id);
+  const { project: p, userName } = useProject(id);
   const trades = useTrades(id);
   // Filter lives in the URL (?by=) so reload/share keeps it.
   const g = grains.find((x) => x.value === params.get('by')) ?? grains[2];
@@ -42,6 +43,9 @@ export function Component() {
   }, [trades.data, p?.variants, g.value, sort]);
 
   if (!p) return <MissingProject />;
+  const csv = trades.data && rows.length
+    ? () => ({ name: fileName(appLabel(p.database), p.name, `Compare ${g.label}`, userName, todayIst()), text: compareCsv(rows, g.per) })
+    : null;
   // Metrics are columns, variants rows (variants grow; metrics don't). Two column groups
   // (money/time, then counts), split visually only.
   const sections: { label: [string, string]; cell: (s: S) => ReactNode }[][] = [
@@ -67,7 +71,7 @@ export function Component() {
 
   return (
     <>
-      <Crumbs items={[...projectTrail(p), { label: 'Compare' }]} right={<LiveReload isFetching={trades.isFetching} dataUpdatedAt={trades.dataUpdatedAt} onReload={() => trades.refetch()} />} />
+      <Crumbs items={[...projectTrail(p), { label: 'Compare' }]} right={<LiveReload isFetching={trades.isFetching} dataUpdatedAt={trades.dataUpdatedAt} onReload={() => trades.refetch()} csv={csv} />} />
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">

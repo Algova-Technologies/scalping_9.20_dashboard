@@ -1,6 +1,8 @@
 import { ChartColumn, Clock, IndianRupee } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { addDays, days, isoWeek, monday, parse, sum, type Trade, weeks, ymd } from './metrics';
+import { addDays, byPnl, daysOfWeek, isoWeek, parse, type Sort, sum, type Trade, tradesOfDay, weeks } from './metrics';
+import { type Candles, gap, ohlc915, ohlc920 } from './candles';
+import { Ohlc } from './Ohlc';
 import { fmt, tone } from './projects';
 import { ExitCounts, ExitTag } from './shared';
 
@@ -24,7 +26,7 @@ const tInvested = (t: Trade) => t.invested;
 const actionBtn = 'rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700';
 
 type Stat = { label: string; value: string; cls: string };
-export type Sort = 'asc' | 'desc' | null;
+export type { Sort };
 type Col<T> = { head: string; cell: (r: T) => ReactNode; cls?: (r: T) => string };
 
 // One column list renders two ways, so nothing ever scrolls sideways:
@@ -32,7 +34,7 @@ type Col<T> = { head: string; cell: (r: T) => ReactNode; cls?: (r: T) => string 
 // sort: by PnL, ascending/descending; null keeps each screen's natural order.
 function Section<T extends { pnl: number }>(props: { title: string; stats: Stat[]; cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; empty: string; sort: Sort }) {
   const { title, stats, cols, rowKey, empty, sort } = props;
-  const rows = sort ? [...props.rows].sort((a, b) => (sort === 'asc' ? a.pnl - b.pnl : b.pnl - a.pnl)) : props.rows;
+  const rows = byPnl(props.rows, sort);
   return (
     <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
       <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -156,9 +158,34 @@ export function WeeklyPerformance({ trades, onViewDaily, sort }: { trades: Trade
   return <Section title="Weekly Trading Performance" stats={stats} cols={cols} rows={rows} rowKey={(r) => r.key} empty="No trading weeks yet." sort={sort} />;
 }
 
+// The day's 9:15 and 9:20 index candles, and the gap between them (9:20 open - 9:15 close).
+const candleCols = <T,>(candles: Candles | undefined, day: (r: T) => string): Col<T>[] => {
+  const gapOf = (r: T) => {
+    const c = candles?.get(day(r));
+    return c ? gap(c) : null;
+  };
+  return [
+    ...([['9:15 Candle', ohlc915], ['9:20 Candle', ohlc920]] as const).map(([head, get]) => ({
+      head,
+      cell: (r: T) => {
+        const c = candles?.get(day(r));
+        return <Ohlc v={c && get(c)} />;
+      },
+    })),
+    {
+      head: 'Gap',
+      cell: (r) => {
+        const g = gapOf(r);
+        return g === null ? '—' : `${g > 0 ? '+' : ''}${g.toFixed(2)}`;
+      },
+      cls: (r) => `font-medium ${tone(gapOf(r) ?? 0)}`,
+    },
+  ];
+};
+
 // ---- daily ----
 export function DailyPerformance({ trades, weekKey, onViewTrades, sort }: { trades: Trade[]; weekKey: string; onViewTrades: (day: string) => void; sort: Sort }) {
-  const rows = days(trades).filter((d) => ymd(monday(parse(d.date))) === weekKey).reverse(); // newest first
+  const rows = daysOfWeek(trades, weekKey);
   type R = (typeof rows)[number];
   const pnl = sum(rows, (r) => r.pnl);
   const invested = sum(rows, (r) => r.invested);
@@ -191,8 +218,8 @@ export function DailyPerformance({ trades, weekKey, onViewTrades, sort }: { trad
 }
 
 // ---- individual trades ----
-export function TradesPerformance({ trades: all, day, sort }: { trades: Trade[]; day: string; sort: Sort }) {
-  const rows = all.filter((t) => t.date === day).sort((a, b) => a.entrySec - b.entrySec);
+export function TradesPerformance({ trades: all, candles, day, sort }: { trades: Trade[]; candles: Candles | undefined; day: string; sort: Sort }) {
+  const rows = tradesOfDay(all, day);
   const pnl = sum(rows, tPnl);
   const invested = sum(rows, tInvested);
   const stats = [
@@ -210,11 +237,12 @@ export function TradesPerformance({ trades: all, day, sort }: { trades: Trade[];
         </>
       ),
     },
+    ...candleCols<Trade>(candles, (t) => t.entryAt?.slice(0, 10) ?? t.date), // the entry day's candles gave the signal
     { head: 'Entry Time', cell: (t) => <At s={t.entrySec} cls="text-emerald-600" /> },
     { head: 'Entry Strike', cell: (t) => t.strike },
     { head: 'Entry Qty', cell: (t) => t.qty, cls: () => 'font-medium text-indigo-600' },
     { head: 'Entry Price', cell: (t) => inr(t.entryPrice), cls: () => 'font-semibold' },
-    { head: 'Exit Time', cell: (t) => <At s={t.entrySec + t.durSec} cls="text-red-600" /> },
+    { head: 'Exit Time', cell: (t) => (t.exitSec === null ? '—' : <At s={t.exitSec} cls="text-red-600" />) },
     { head: 'Exit Strike', cell: (t) => t.strike },
     { head: 'Exit Qty', cell: (t) => t.exitQty, cls: () => 'font-medium text-fuchsia-600' },
     { head: 'Exit Price', cell: (t) => inr(t.exitPrice), cls: () => 'font-semibold' },
@@ -223,7 +251,9 @@ export function TradesPerformance({ trades: all, day, sort }: { trades: Trade[];
     { head: '% PnL', cell: (t) => fmt(pct(t)), cls: (t) => `font-medium ${tone(pct(t))}` },
     { head: 'Avg Time Duration', cell: (t) => <Duration s={t.durSec} /> },
   ];
-  return <Section title={`Individual Trades for ${dayLabel(day)}`} stats={stats} cols={cols} rows={rows} rowKey={(t) => t.id} empty="No trades on this day." sort={sort} />;
+  return (
+    <Section title={`Individual Trades for ${dayLabel(day)}`} stats={stats} cols={cols} rows={rows} rowKey={(t) => t.id} empty="No trades on this day." sort={sort} />
+  );
 }
 
 export { inr, hms, clock };

@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Building2, FileText, Layers, Radio, Trophy } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
-import { api } from './api';
-import { appGroups, appOf } from './apps';
-import { btn } from './shared';
+import { api, saveFile } from './api';
+import { appGroups, appOf, apps } from './apps';
+import { allTradesCsv, appLabel, fileName, todayIst } from './csv';
+import type { Candle } from './candles';
+import { type ApiTrade, fromApi } from './metrics';
+import { btn, dbApi, ExportButton } from './shared';
 import TestAccount from './broker/TestAccount';
 import Clock from './Clock';
 import ProjectHeader from './ProjectHeader';
 import ThemeToggle from './ThemeToggle';
-import { useProject } from './projects';
+import { byDate, isDryrun, type Project, useProject } from './projects';
 
 type Health = { status: string; version: string };
 
@@ -18,6 +21,19 @@ function TabIcon({ id }: { id: string }) {
   return <Icon aria-hidden className="size-3.5 shrink-0" />;
 }
 
+// Every closed trade of all six apps, for every user, in one CSV. Dry runs are simulations, so they stay out.
+// Fetched fresh on click; any failed request fails the export rather than leaving a gap.
+async function exportAll() {
+  const projects = (await api<Project[]>('/api/projects')).filter((p) => !isDryrun(p.database));
+  const rows = await Promise.all(
+    projects.map(async (p) => {
+      const [trades, candles] = await Promise.all([dbApi<ApiTrade[]>(p.id, 'trades'), dbApi<Candle[]>(p.id, 'signal_candles')]);
+      return { p, trades: trades.map(fromApi), candles: byDate(candles) };
+    }),
+  );
+  const text = allTradesCsv(rows, apps.map((a) => appLabel(a.db)));
+  saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), fileName('All-Apps', 'All-Variants', 'Trades', todayIst()));
+}
 
 export default function Layout() {
   const { data, isPending, isError } = useQuery({
@@ -73,6 +89,7 @@ export default function Layout() {
               <Trophy className="size-4" /> Today's best
             </Link>
           )}
+          {!project && <ExportButton all onExport={exportAll} />}
           {!project && <TestAccount />}
           <ThemeToggle />
         </div>

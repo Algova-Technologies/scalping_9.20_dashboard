@@ -26,7 +26,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** Saves a file the backend sends (e.g. a CSV export) under `filename`. */
 export async function download(path: string, filename: string) {
-  const url = URL.createObjectURL(await (await request(path)).blob());
+  saveFile(await (await request(path)).blob(), filename);
+}
+
+export function saveFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
   a.click();
   URL.revokeObjectURL(url);

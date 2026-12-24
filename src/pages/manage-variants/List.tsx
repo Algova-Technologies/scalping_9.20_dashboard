@@ -2,13 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layers, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { btn, card, CardHeader, ConfirmDelete, Crumbs, dbApi, RowActions, Toggle, MissingProject } from '../../shared';
+import { appLabel, fileName, toCsv, todayIst, variantLabel } from '../../csv';
+import { btn, card, CardHeader, ConfirmDelete, Crumbs, LiveReload, dbApi, RowActions, Toggle, MissingProject } from '../../shared';
 import type { Variant } from '../../variantForm';
 import { NOTE, variantsTrail, useVariants } from '../../variants';
 import { projectUrl } from '@/apps';
 
 export function Component() {
-  const { project: p, data, isPending, error } = useVariants();
+  const { project: p, data, isPending, error, isFetching, dataUpdatedAt, refetch } = useVariants();
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState<Variant | null>(null);
   const remove = useMutation({
@@ -33,10 +34,26 @@ export function Component() {
   });
 
   if (!p) return <MissingProject />;
+  const csv = data?.length
+    ? () => ({
+        name: fileName(appLabel(p.database), p.name, 'Variants', todayIst()),
+        text: toCsv<Variant>(
+          [
+            ['Name', (v) => variantLabel(v.name)],
+            ['SL (points)', (v) => v.sl],
+            ['TP (points)', (v) => v.tp],
+            ['Total Trades', (v) => v.trade_count ?? 0],
+            ['Status', (v) => (v.is_active ? 'Enabled' : 'Disabled')],
+            ['Default', (v) => (v.is_default ? 'Yes' : 'No')],
+          ],
+          data,
+        ),
+      })
+    : null;
 
   return (
     <>
-      <Crumbs items={[...variantsTrail(p).slice(0, 3), { label: 'Manage Variants' }]} />
+      <Crumbs items={[...variantsTrail(p).slice(0, 3), { label: 'Manage Variants' }]} right={<LiveReload isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} csv={csv} />} />
       <section className={card}>
         <CardHeader
           back={`${projectUrl(p.id)}`}

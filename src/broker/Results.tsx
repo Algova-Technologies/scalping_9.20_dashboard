@@ -2,7 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { AlertCircle, Building2, Check, IndianRupee, Loader, RefreshCw, Save, TrendingUp, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import { btn, card, Crumbs, Notice } from '@/shared';
+import { fileName, num2, toCsv, todayIst } from '@/csv';
+import { btn, card, Crumbs, ExportCsv, Notice } from '@/shared';
 import { bapi, inr, json, useApp } from './api';
 import { type Balance, brokerById, PORTAL_USER, type Profile, type ResultsState } from './brokers';
 
@@ -75,6 +76,26 @@ export function Component() {
     );
 
   const { profile: p, balance: bal } = data;
+  const csv = () => ({
+    name: fileName(b.name, 'Account', p.client_id, todayIst()),
+    text: toCsv(
+      [
+        ['Broker', () => b.name],
+        ['Client ID', () => p.client_id],
+        ['Full Name', () => p.full_name],
+        ['Email Address', () => p.email],
+        ['Mobile Number', () => p.phone],
+        ['Account Type', () => p.account_type],
+        ['Account Status', () => p.account_status],
+        ['KYC Status', () => p.kyc_status],
+        ['Available Balance (₹)', () => num2(bal.available_balance || 0)],
+        ['Withdrawable Balance (₹)', () => num2(bal.withdrawable_balance || 0)],
+        ['Utilized Margin (₹)', () => num2(bal.utilized_margin || 0)],
+        ['Total Margin (₹)', () => num2(bal.total_margin || 0)],
+      ],
+      [null],
+    ),
+  });
   const info = (label: string, value?: string | null) => (
     <div>
       <p className="text-lg font-semibold">{value || 'N/A'}</p>
@@ -104,6 +125,7 @@ export function Component() {
                 <RefreshCw className={`size-4 ${q.isFetching ? 'animate-spin' : ''}`} /> {q.isFetching ? 'Refreshing...' : 'Refresh'}
               </button>
             )}
+            <ExportCsv csv={csv} />
             {live ? (
               <button onClick={() => save.mutate()} disabled={save.isPending || save.isSuccess} className={save.isSuccess ? btn.success : btn.primary}>
                 {save.isSuccess ? <><Check className="size-4" /> Saved!</> : save.isPending ? <><Loader className="size-4 animate-spin" /> Saving...</> : <><Save className="size-4" /> Save Details</>}

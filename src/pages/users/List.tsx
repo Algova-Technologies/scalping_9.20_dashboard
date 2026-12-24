@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { brokerLabel, btn, card, ConfirmDelete, Crumbs, RowActions, Toggle, dbApi, isAdmin, type Status, type User, usersTrail, useUsers, MissingProject } from '../../users';
+import { appLabel, fileName, toCsv, todayIst } from '../../csv';
+import { brokerLabel, btn, card, ConfirmDelete, Crumbs, LiveReload, RowActions, Toggle, dbApi, isAdmin, type Status, type User, usersTrail, useUsers, MissingProject } from '../../users';
 
 const statuses: { key: Status; head: string }[] = [
   { key: 'is_active', head: 'Status' },
@@ -11,7 +12,7 @@ const statuses: { key: Status; head: string }[] = [
 ];
 
 export function Component() {
-  const { project: p, data, isPending, error } = useUsers();
+  const { project: p, data, isPending, error, isFetching, dataUpdatedAt, refetch } = useUsers();
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState<User | null>(null);
 
@@ -30,11 +31,28 @@ export function Component() {
   });
 
   if (!p) return <MissingProject />;
+  // The table's columns only: passwords, API keys and TOTP tokens never go into a file.
+  const csv = data?.length
+    ? () => ({
+        name: fileName(appLabel(p.database), p.name, 'Users', todayIst()),
+        text: toCsv<User>(
+          [
+            ['Sr', (u) => data.indexOf(u) + 1],
+            ['Name', (u) => u.full_name],
+            ['Role', (u) => (isAdmin(u) ? 'Admin' : 'User')],
+            ['Mobile', (u) => u.mobile],
+            ['Broker', (u) => brokerLabel(u.broker)],
+            ...shown.map((s): [string, (u: User) => string] => [s.head, (u) => (u[s.key] ? 'On' : 'Off')]),
+          ],
+          data,
+        ),
+      })
+    : null;
   const err = (toggle.error ?? remove.error)?.message;
 
   return (
     <>
-      <Crumbs items={[...usersTrail(p).slice(0, 3), { label: 'Users' }]} />
+      <Crumbs items={[...usersTrail(p).slice(0, 3), { label: 'Users' }]} right={<LiveReload isFetching={isFetching} dataUpdatedAt={dataUpdatedAt} onReload={() => refetch()} csv={csv} />} />
       <section className={card}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">

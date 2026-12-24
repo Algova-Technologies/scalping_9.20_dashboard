@@ -4,7 +4,9 @@ import { Maximize2, Minimize2 } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { api } from '../api';
 import { fromApi, type ApiTrade } from '../metrics';
+import { bestCsv, fileName } from '../csv';
 import { inr } from '../Performance';
+import { LiveReload } from '../shared';
 import { fmt, tone } from '../projects';
 
 type Best = { trade: ApiTrade; pct: number; project: string; project_name: string; database: string; variant_name: string | null };
@@ -66,6 +68,18 @@ export function Component() {
   const day = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
+    <>
+    {/* Outside the card, which is made to be screenshotted. */}
+    {!full && (
+      <div className="mx-auto mb-4 flex w-full max-w-sm justify-end">
+        <LiveReload
+          isFetching={q.isFetching}
+          dataUpdatedAt={q.dataUpdatedAt}
+          onReload={() => q.refetch()}
+          csv={b && t ? () => ({ name: fileName('Best-Trade', t.date), text: bestCsv(b, t) }) : null}
+        />
+      </div>
+    )}
     <div className={full ? 'fixed inset-0 z-50 flex overflow-auto bg-zinc-50 px-3 pt-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+12px)]' : ''}>
       <section className={`m-auto w-full max-w-sm overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl shadow-emerald-500/10 ${full ? 'max-sm:min-h-full max-sm:max-w-none' : ''}`}>
         {/* Brand hero: same navy/emerald in both themes, so fixed colours only (zinc, white and the 50/100/600/700 shades are remapped in dark mode). */}
@@ -121,5 +135,6 @@ export function Component() {
         )}
       </section>
     </div>
+    </>
   );
 }

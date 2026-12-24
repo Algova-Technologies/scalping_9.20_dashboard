@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronRight, Eye, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronRight, Download, Eye, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { Sort } from './Performance';
 import { dbShort, isDryrun, useProject } from './projects';
-import { api } from './api';
+import { api, saveFile } from './api';
+import type { Csv } from './csv';
 import { projectUrl, scalpingFor } from '@/apps';
 
 // ?sort in the URL cycles none → asc → desc → none. Returns the current order and its toggle button.
@@ -38,18 +39,19 @@ export const projectTrail = (p: { id: string; name: string; database: string }, 
 ];
 
 // `right` sits on the same line, pushed to the far end (e.g. a LiveReload).
+// From md up the current page drops to its own line as the heading, under a smaller trail.
 export function Crumbs({ items, right }: { items: { label: string; to?: string }[]; right?: ReactNode }) {
   const nav = (
     <nav aria-label="Breadcrumb" className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm ${right ? 'min-w-0 flex-1 max-md:basis-full' : 'mb-4'}`}>
       {items.map((c, i) => (
         <Fragment key={c.label}>
-          {i > 0 && <ChevronRight className="size-4 shrink-0 text-zinc-300" />}
+          {i > 0 && <ChevronRight className={`size-4 shrink-0 text-zinc-300 md:size-3.5 ${c.to ? '' : 'md:hidden'}`} />}
           {c.to ? (
-            <Link to={c.to} className="truncate text-zinc-500 hover:text-zinc-900">
+            <Link to={c.to} className="truncate text-zinc-500 transition-colors hover:text-blue-600 md:text-xs">
               {c.label}
             </Link>
           ) : (
-            <span aria-current="page" className="truncate font-medium text-zinc-900">
+            <span aria-current="page" className="truncate font-medium text-zinc-900 md:basis-full md:text-xl md:font-semibold md:tracking-tight">
               {c.label}
             </span>
           )}
@@ -183,9 +185,45 @@ export function Toggle({ on, label, disabled, onChange }: { on: boolean; label: 
   );
 }
 
+// "Export CSV", beside Reload on every data screen. Disabled until there is something to export.
+// all: the header's one-file export of every app, styled like its neighbours.
+export function ExportButton({ onExport, disabled, all }: { onExport: () => void | Promise<void>; disabled?: boolean; all?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      await onExport();
+    } catch (e) {
+      alert(`Export failed: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      onClick={run}
+      disabled={busy || disabled}
+      title={all ? 'Download every trade of every app, index and variant (paper and live) as one CSV file' : 'Download what this screen shows as a CSV file'}
+      className={all ? `${btn.header} disabled:cursor-not-allowed disabled:opacity-50` : "inline-flex h-8 items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 text-sm whitespace-nowrap text-zinc-700 hover:border-zinc-400 disabled:cursor-not-allowed disabled:opacity-50"}
+    >
+      <Download className="size-4" /> {busy ? 'Exporting…' : all ? <span><span className="max-sm:hidden">Export all</span><span className="sm:hidden">CSV</span></span> : <span><span className="max-sm:hidden">Export </span>CSV</span>}
+    </button>
+  );
+}
+// csv: builds the file from the data on screen when clicked; null while that data is loading or empty.
+export const ExportCsv = ({ csv }: { csv: (() => Csv) | null }) => (
+  <ExportButton
+    disabled={!csv}
+    onExport={() => {
+      const { name, text } = csv!();
+      saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);
+    }}
+  />
+);
+
 // Live-data control: green dot blinks once per refresh, icon turns once per refresh
 // (and spins while a fetch is slow). Both replay by re-keying on dataUpdatedAt.
-export function LiveReload({ isFetching, dataUpdatedAt, onReload, className = '' }: { isFetching: boolean; dataUpdatedAt: number; onReload: () => void; className?: string }) {
+export function LiveReload({ isFetching, dataUpdatedAt, onReload, csv, className = '' }: { isFetching: boolean; dataUpdatedAt: number; onReload: () => void; csv?: (() => Csv) | null; className?: string }) {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <span key={dataUpdatedAt} title="Live" className="size-2 animate-blink rounded-full bg-emerald-500" />
@@ -196,6 +234,7 @@ export function LiveReload({ isFetching, dataUpdatedAt, onReload, className = ''
         <RefreshCw key={dataUpdatedAt} className={`size-4 ${isFetching ? 'animate-spin' : 'animate-turn'}`} />
         Reload
       </button>
+      {csv !== undefined && <ExportCsv csv={csv} />}
     </div>
   );
 }
